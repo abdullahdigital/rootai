@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+
+# Environment variables
+.env
+
+# IDEs
+.vscode/
+.idea/
+.trae/
+
+# OS generated files
+.DS_Store
+.Trashes
+Thumbs.db
+
+# Node.js (if applicable)
+node_modules/
+
+# Logs
+*.log
+
+# Reports
+reports/

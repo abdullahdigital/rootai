@@ -1,0 +1,196 @@
+import os
+import yaml
+import importlib
+from .enumerator import Enumerator
+from .executor import Executor
+from .validator import Validator
+from .reporter import Reporter
+from utils.logger import Logger
+from ai.advisor import AIAgent
+from utils.colors import Colors
+
+class Scanner:
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, enumerator: Enumerator, ai_agent: AIAgent, reporter: Reporter, config: dict):
+        self.logger = logger
+        self.executor = executor
+        self.validator = validator
+        self.enumerator = enumerator
+        self.ai_agent = ai_agent
+        self.reporter = reporter
+        self.config = config
+        self.modules = self._load_modules()
+
+    def _load_modules(self):
+        modules_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "modules", "linux")
+        loaded_modules = {}
+        
+        # FIX 1: Load all modules by default if none specified
+        enabled_modules = self.config.get('enabled_modules', ["all"])
+        load_all = "all" in enabled_modules
+        
+        if not os.path.exists(modules_dir):
+            self.logger.error(f"Modules directory not found: {modules_dir}")
+            return loaded_modules
+        
+        for filename in os.listdir(modules_dir):
+            if filename.endswith(".py") and filename != "__init__.py" and filename != "base.py":
+                module_name = filename[:-3]  # Remove .py extension
+                
+                # Skip if module not enabled (unless loading all)
+                if not load_all and module_name not in enabled_modules:
+                    continue
+                
+                try:
+                    # Dynamically import the module
+                    module_path = f"modules.linux.{module_name}"
+                    module = importlib.import_module(module_path)
+                    
+                    # FIX 2: Better class name detection
+                    class_name = self._find_module_class(module, module_name)
+                    if not class_name:
+                        self.logger.warning(f"No valid class found in module: {module_name}")
+                        continue
+                    
+                    module_class = getattr(module, class_name)
+                    
+                    # Instantiate the module
+                    loaded_modules[module_name] = module_class(
+                        logger=self.logger,
+                        executor=self.executor,
+                        validator=self.validator,
+                        config=self.config
+                    )
+                    self.logger.debug(f"Loaded module: {module_name}")
+                    
+                except ImportError as e:
+                    self.logger.error(f"Import failed for {module_name}: {e}")
+                except AttributeError as e:
+                    self.logger.error(f"Class not found in {module_name}: {e}")
+                except Exception as e:
+                    self.logger.error(f"Failed to load module {module_name}: {e}")
+        
+        self.logger.info(f"Loaded {len(loaded_modules)} modules")
+        return loaded_modules
+    
+    def _find_module_class(self, module, module_name: str) -> str:
+        """Find the main class in a module with multiple strategies"""
+        # Strategy 1: Try common naming patterns
+        class_name_candidates = [
+            "".join([s.capitalize() for s in module_name.split('_')]),  # suid_binaries → SuidBinaries
+            module_name.replace('_', '').capitalize(),  # suid_binaries → Suidbinaries
+            module_name.title().replace('_', ''),  # suid_binaries → SuidBinaries
+        ]
+        
+        # Add LinuxModule suffix variations
+        for candidate in class_name_candidates[:]:  # Copy list
+            class_name_candidates.append(f"{candidate}Module")
+        
+        # Strategy 2: Look for classes that inherit from LinuxModule
+        for attr_name in dir(module):
+            attr = getattr(module, attr_name)
+            if isinstance(attr, type):  # It's a class
+                # Check if it's a LinuxModule subclass (but not LinuxModule itself)
+                try:
+                    from modules.linux.base import LinuxModule
+                    if issubclass(attr, LinuxModule) and attr != LinuxModule:
+                        return attr_name
+                except:
+                    pass
+        
+        # Strategy 3: Try candidate names
+        for candidate in class_name_candidates:
+            if hasattr(module, candidate):
+                return candidate
+        
+        return ""
+    
+    def run_scan(self):
+        self.logger.info(f"{Colors.BLUE}[*] Starting RootAI Privilege Escalation Scan{Colors.ENDC}")
+        self.logger.info(f"{Colors.BLUE}[*] Safe Mode: {self.config.get('safe_mode', True)}{Colors.ENDC}")
+        
+        # Gather system info
+        enumeration_results = self.enumerator.gather_system_info()
+        self.reporter.add_enumeration_results(enumeration_results)
+        
+        # FIX 3: Use correct module interface (check() and analyze())
+        all_findings = {}
+        potential_vectors = []
+        
+        for name, module in self.modules.items():
+            self.logger.info(f"{Colors.CYAN}[+] Checking {name.replace('_', ' ').title()}...{Colors.ENDC}")
+            
+            # FIX 4: Call check() first, then analyze()
+            try:
+                # Run the check
+                has_findings = module.check()
+                
+                if has_findings:
+                    # Analyze findings
+                    module_results = module.analyze()
+                    all_findings[name] = module_results
+                    
+                    # FIX 5: Use correct key name "exploitable" not "potential_vectors"
+                    if module_results.get("exploitable"):
+                        self.logger.info(f"{Colors.GREEN}[!] Found exploitable {name.replace('_', ' ').title()} vectors{Colors.ENDC}")
+                        potential_vectors.extend(module_results["exploitable"])
+                    else:
+                        self.logger.info(f"{Colors.YELLOW}[-] No exploitable {name.replace('_', ' ').title()} vectors found{Colors.ENDC}")
+                else:
+                    self.logger.info(f"{Colors.YELLOW}[-] No {name.replace('_', ' ').title()} findings{Colors.ENDC}")
+                    
+            except AttributeError as e:
+                self.logger.error(f"{Colors.RED}[!] Module {name} missing required methods: {e}{Colors.ENDC}")
+            except Exception as e:
+                self.logger.error(f"{Colors.RED}[!] Error in module {name}: {e}{Colors.ENDC}")
+        
+        # FIX 6: AI agent should analyze structured findings, not just vectors
+        if potential_vectors:
+            self.logger.info(f"{Colors.BLUE}[*] Analyzing findings with AI Advisor...{Colors.ENDC}")
+            
+            # Prepare comprehensive data for AI
+            ai_data = {
+                "system_info": enumeration_results,
+                "module_findings": all_findings,
+                "exploitable_vectors": potential_vectors,
+                "safe_mode": self.config.get('safe_mode', True)
+            }
+            
+            # Get AI analysis
+            ai_decision = self.ai_agent.analyze_findings(ai_data)
+            self.reporter.add_ai_decision(ai_decision)
+            
+            # Display AI insights
+            self.logger.info(f"{Colors.MAGENTA}[AI] Summary: {ai_decision.get('summary', 'No summary')}{Colors.ENDC}")
+            
+            if ai_decision.get('top_recommendation'):
+                self.logger.info(f"{Colors.MAGENTA}[AI] 🎯 Top Recommendation: {ai_decision['top_recommendation']}{Colors.ENDC}")
+            
+            if ai_decision.get('reasoning'):
+                self.logger.info(f"{Colors.MAGENTA}[AI] Reasoning: {ai_decision['reasoning']}{Colors.ENDC}")
+            
+            if ai_decision.get('next_steps'):
+                self.logger.info(f"{Colors.MAGENTA}[AI] Next Steps:{Colors.ENDC}")
+                for step in ai_decision['next_steps']:
+                    self.logger.info(f"{Colors.MAGENTA}    • {step}{Colors.ENDC}")
+        else:
+            self.logger.info(f"{Colors.BLUE}[*] No exploitable vectors found. Skipping AI analysis.{Colors.ENDC}")
+            # Still generate a basic report
+            ai_decision = {
+                'summary': 'No exploitable findings detected',
+                'recommendations': ['Continue with deeper enumeration', 'Check user privileges']
+            }
+            self.reporter.add_ai_decision(ai_decision)
+        
+        # Generate final report
+        self.reporter.generate_report(all_findings, ai_decision)
+        
+        # Summary
+        self.logger.info(f"{Colors.BLUE}[*] Scan Complete{Colors.ENDC}")
+        self.logger.info(f"{Colors.BLUE}[*] Total modules checked: {len(self.modules)}{Colors.ENDC}")
+        self.logger.info(f"{Colors.BLUE}[*] Exploitable vectors found: {len(potential_vectors)}{Colors.ENDC}")
+        
+        return {
+            'findings': all_findings,
+            'exploitable_vectors': potential_vectors,
+            'ai_analysis': ai_decision
+        }
