@@ -21,7 +21,7 @@ class RootScripts(LinuxModule):
         cmd = "find /etc /usr/local /opt -type f \\( -name '*.sh' -o -name '*.py' \\)"
         cmd += " -perm -o+w -user root 2>/dev/null | head -30"
         
-        result = self.executor.execute_safe_command(cmd)
+        result = self.executor.run_command(cmd)
         
         if result.get('stdout'):
             self.results['scripts'] = [s.strip() for s in result['stdout'].split('\n') if s.strip()]
@@ -62,3 +62,16 @@ class RootScripts(LinuxModule):
             'exploitable': exploitable,
             'ai_context': f"Found {len(exploitable)} writable root scripts."
         }
+
+    def recommend(self, findings: Dict[str, Any]) -> str:
+        """
+        Provide recommendations for mitigating risks found by this module.
+        """
+        if not findings:
+            return "No specific recommendations. No root-owned writable scripts found."
+
+        recommendations = ["Review the following root-owned writable scripts for potential misuse or privilege escalation:"]
+        for finding in findings.get("root_owned_writable_scripts", []):
+            recommendations.append(f"- {finding}")
+        recommendations.append("Ensure these scripts are not executable by unprivileged users or that their content is secure.")
+        return "\n".join(recommendations)

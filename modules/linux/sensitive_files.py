@@ -1,6 +1,6 @@
 from modules.linux.base import LinuxModule
 from core.executor import Executor
-from core.logger import Logger
+from utils.logger import Logger
 from core.validator import Validator
 from typing import Dict, Any, List
 import os
@@ -41,7 +41,7 @@ class SensitiveFiles(LinuxModule):
         for file_pattern in self.sensitive_file_paths:
             if self.validator.is_safe_pattern(file_pattern):
                 find_command = f"find {file_pattern} -type f 2>/dev/null"
-                file_output = self.executor.execute_safe_command(find_command)
+                file_output = self.executor.run_command(find_command)
                 if file_output.get("stdout"):
                     target_files = file_output["stdout"].strip().splitlines()
                     for file in target_files:

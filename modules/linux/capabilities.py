@@ -31,7 +31,7 @@ class Capabilities(LinuxModule):
     def check(self) -> bool:
         self.logger.info("Checking for dangerous capabilities...")
         command = "getcap -r / 2>/dev/null"
-        output = self.executor.execute_safe_command(command)
+        output = self.executor.run_command(command)
 
         if output.get("stdout"):
             cap_lines = output["stdout"].strip().splitlines()

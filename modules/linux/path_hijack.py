@@ -24,7 +24,7 @@ class PathHijack(LinuxModule):
         self.logger.info("[PATH] 🔍 Analyzing PATH environment...")
         
         # Get current PATH
-        result = self.executor.execute_safe_command("echo $PATH")
+        result = self.executor.run_command("echo $PATH")
         if not result.get('stdout'):
             self.logger.info("[PATH] Could not retrieve PATH")
             return False
@@ -140,3 +140,22 @@ class PathHijack(LinuxModule):
         context += "3. Wait for privileged user to execute it\n"
         
         return context
+
+    def recommend(self, findings: Dict[str, Any]) -> str:
+        """
+        Provide recommendations for mitigating risks found by this module.
+        """
+        if not findings or not findings.get("exploitable"):
+            return "No specific recommendations. No PATH hijacking opportunities found."
+
+        recommendations = ["To mitigate PATH hijacking vulnerabilities:"]
+        for finding in findings["exploitable"]:
+            if finding['type'] == "writable_path_dir":
+                recommendations.append(f"- Restrict write permissions on the directory '{finding['directory']}' in the PATH. Ensure only trusted users can write to directories in the PATH.")
+            elif finding['type'] == "sudo_path_hijack":
+                recommendations.append(f"- For sudo command '{finding['command']}', always use its absolute path in the sudoers file (e.g., `/usr/bin/{finding['command']}`). Avoid relative paths for sudo commands.")
+        
+        recommendations.append("- Ensure that user PATH environments are configured securely and do not contain unnecessary or writable directories.")
+        recommendations.append("- Educate users about the risks of executing commands without absolute paths, especially when using sudo.")
+        
+        return "\n".join(recommendations)

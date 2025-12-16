@@ -27,7 +27,7 @@ class SudoMisconfig(LinuxModule):
         
         # Use sudo -ll for more detailed output (requires sudo permission)
         cmd = "sudo -ll 2>/dev/null || sudo -l 2>/dev/null"
-        result = self.executor.execute_safe_command(cmd)
+        result = self.executor.run_command(cmd)
         
         if not result.get('success') or "not allowed to run sudo" in result.get('stderr', ''):
             self.logger.info("[SUDO] No sudo access or password required")
@@ -118,3 +118,25 @@ class SudoMisconfig(LinuxModule):
         context += "\n".join(self.sudo_entries[:20])
         
         return context
+
+    def recommend(self, findings: Dict[str, Any]) -> str:
+        """
+        Provide recommendations for mitigating risks found by this module.
+        """
+        if not findings or not findings.get("exploitable"):
+            return "No specific recommendations. Sudo configuration appears secure."
+
+        recommendations = ["To mitigate sudo misconfiguration vulnerabilities:"]
+        for finding in findings["exploitable"]:
+            if finding['type'] == "sudo_nopasswd_all":
+                recommendations.append("- **CRITICAL:** Remove `NOPASSWD: ALL` from the sudoers file for this user. This grants full root access without a password. Restrict sudo privileges to only necessary commands and require a password.")
+            elif finding['type'] == "sudo_nopasswd_specific":
+                recommendations.append(f"- Review the `NOPASSWD` entry for command `{finding['command']}`. If possible, remove `NOPASSWD` or replace the command with its absolute path and ensure it cannot be abused (e.g., via GTFOBins). If the command is truly needed without a password, ensure it is a safe, sandboxed script.")
+            elif finding['type'] == "gtfobins_high_risk":
+                recommendations.append(f"- The command `{finding['command']}` is a known GTFOBin. If this command is allowed via sudo, ensure it is used with its absolute path and that its execution is strictly controlled to prevent privilege escalation. Refer to GTFOBins.github.io for specific exploitation techniques and mitigation strategies.")
+        
+        recommendations.append("- Always use absolute paths for commands in the sudoers file to prevent PATH hijacking.")
+        recommendations.append("- Follow the principle of least privilege: grant only the minimum necessary sudo permissions.")
+        recommendations.append("- Regularly audit the `/etc/sudoers` file and `/etc/sudoers.d/` directory for unauthorized or insecure entries.")
+        
+        return "\n".join(recommendations)

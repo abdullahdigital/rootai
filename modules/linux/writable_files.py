@@ -46,7 +46,7 @@ class WritableFiles(LinuxModule):
     def check(self) -> bool:
         """Check for world-writable files and directories"""
         self.logger.info("[WRITABLE] 🔍 Scanning for world-writable files and directories...")
-        self.logger.explain("World-writable (o+w) files/directories can be modified by any user. "
+        self.logger.info("World-writable (o+w) files/directories can be modified by any user. "
                           "If these are executed by root or contain sensitive data, they can lead "
                           "to privilege escalation.")
         
@@ -60,7 +60,7 @@ class WritableFiles(LinuxModule):
             cmd_dirs = "find / -xdev -type d -perm -o+w 2>/dev/null | head -100"
         
         # Check for world-writable files
-        result_files = self.executor.execute_safe_command(cmd_files)
+        result_files = self.executor.run_command(cmd_files)
         if result_files.get('success') and result_files.get('stdout'):
             self.writable_files = [f.strip() for f in result_files['stdout'].split('\n') if f.strip()]
         

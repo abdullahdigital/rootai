@@ -1,6 +1,6 @@
 from modules.linux.base import LinuxModule
 from core.executor import Executor
-from core.logger import Logger
+from utils.logger import Logger
 from core.validator import Validator
 from typing import Dict, Any, List
 import os
@@ -29,7 +29,7 @@ class SSHKeys(LinuxModule):
         # Find all .ssh directories and check permissions
         self.logger.debug("Searching for .ssh directories...")
         find_ssh_dirs_command = "find /home -type d -name '.ssh' 2>/dev/null"
-        ssh_dirs_output = self.executor.execute_safe_command(find_ssh_dirs_command)
+        ssh_dirs_output = self.executor.run_command(find_ssh_dirs_command)
         if ssh_dirs_output.get("stdout"):
             ssh_dirs = ssh_dirs_output["stdout"].strip().splitlines()
             for ssh_dir in ssh_dirs:

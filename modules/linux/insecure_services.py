@@ -1,6 +1,6 @@
 from modules.linux.base import LinuxModule
 from core.executor import Executor
-from core.logger import Logger
+from utils.logger import Logger
 from core.validator import Validator
 from typing import Dict, Any, List
 import os
@@ -26,7 +26,7 @@ class InsecureServices(LinuxModule):
         # Check for services running as root with weak permissions
         self.logger.debug("Checking for services running as root with weak permissions...")
         command = "systemctl list-units --type=service --all --plain --no-legend | grep 'running' | awk '{print $1}'"
-        running_services_output = self.executor.execute_safe_command(command)
+        running_services_output = self.executor.run_command(command)
         if running_services_output.get("stdout"):
             running_services = running_services_output["stdout"].strip().splitlines()
             for service in running_services:

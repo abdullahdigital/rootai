@@ -1,6 +1,6 @@
 from modules.linux.base import LinuxModule
 from core.executor import Executor
-from core.logger import Logger
+from utils.logger import Logger
 from core.validator import Validator
 from typing import Dict, Any, List
 import os
@@ -65,7 +65,7 @@ class SUIDShellWrappers(LinuxModule):
 
         # Find all SUID binaries
         find_suid_command = "find / -perm -4000 -type f -print 2>/dev/null"
-        suid_output = self.executor.execute_safe_command(find_suid_command)
+        suid_output = self.executor.run_command(find_suid_command)
 
         if suid_output.get("stdout"):
             suid_binaries = suid_output["stdout"].strip().splitlines()

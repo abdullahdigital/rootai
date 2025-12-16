@@ -11,20 +11,51 @@ class DockerSocket(Module):
         self.name = "Docker Socket Check"
         self.docker_socket_path = "/var/run/docker.sock"
 
-    def run(self) -> Dict[str, Any]:
-        self.logger.info(f"Running {self.name}...")
-        self._check_privilege_escalation()
-        self.logger.success(f"{self.name} finished.")
-        return self.results
-
-    def _check_privilege_escalation(self) -> None:
+    def check(self) -> bool:
+        self.logger.info(f"Running {self.name} check...")
+        
         if not os.path.exists(self.docker_socket_path):
             self.logger.info(f"Docker socket not found at {self.docker_socket_path}.")
-            return
+            return False
+
+    def analyze(self) -> Dict[str, Any]:
+        if not self.results.get("potential_vectors"):
+            return {'exploitable': []}
+        
+        exploitable_findings = []
+        for vector in self.results["potential_vectors"]:
+            exploitable_findings.append({
+                'type': vector['type'],
+                'description': vector['description'],
+                'severity': vector['severity'],
+                'file': vector['file']
+            })
+        
+        return {
+            'exploitable': exploitable_findings,
+            'ai_context': f"Found {len(exploitable_findings)} potential Docker socket privilege escalation vectors."
+        }
+
+    def recommend(self, findings: Dict[str, Any]) -> str:
+        """
+        Provide recommendations for mitigating risks found by this module.
+        """
+        if not findings or not findings.get("exploitable"):
+            return "No specific recommendations. Docker socket appears secure or not found."
+
+        recommendations = ["To mitigate risks associated with the Docker socket:"]
+        for finding in findings["exploitable"]:
+            if finding['type'] == "Docker Socket - World Writable":
+                recommendations.append(f"- Restrict permissions on {finding['file']} to only allow access by the 'root' user and the 'docker' group. Use `sudo chmod 660 {finding['file']}`.")
+            elif finding['type'] == "Docker Socket - User in Docker Group":
+                recommendations.append(f"- Review users in the 'docker' group. Only trusted users who require Docker access should be part of this group. Consider removing unnecessary users from the 'docker' group using `sudo gpasswd -d <username> docker`.")
+            recommendations.append("- Ensure Docker is configured to run with the principle of least privilege.")
+            recommendations.append("- Regularly audit Docker daemon configuration and user access.")
+        
+        return "\n".join(recommendations)
 
         self.results["findings"].append(f"Docker socket found at {self.docker_socket_path}.")
 
-        # Check permissions of the Docker socket
         try:
             stat_info = os.stat(self.docker_socket_path)
             permissions = oct(stat_info.st_mode & 0o777)
@@ -41,17 +72,16 @@ class DockerSocket(Module):
                     "file": self.docker_socket_path,
                     "severity": "Critical"
                 })
+                return True
             
             # Check if current user is in the docker group (or other group with access)
-            # This requires executing 'id -Gn' and checking if group_gid is in the output
             command_groups = "id -Gn"
-            groups_output = self.executor.execute_command(command_groups)
+            groups_output = self.executor.run_command(command_groups)
             if groups_output.get("stdout"):
                 current_user_groups = groups_output["stdout"].strip().split()
                 
-                # Get group name from GID
                 group_name_cmd = f"getent group {group_gid} | cut -d: -f1"
-                group_name_output = self.executor.execute_command(group_name_cmd)
+                group_name_output = self.executor.run_command(group_name_cmd)
                 group_name = group_name_output["stdout"].strip() if group_name_output.get("stdout") else str(group_gid)
 
                 if group_name in current_user_groups:
@@ -61,7 +91,10 @@ class DockerSocket(Module):
                         "file": self.docker_socket_path,
                         "severity": "Critical"
                     })
+                    return True
 
         except Exception as e:
             self.logger.error(f"Error checking Docker socket permissions: {e}")
             self.results["findings"].append(f"Error checking Docker socket: {e}")
+        
+        return False

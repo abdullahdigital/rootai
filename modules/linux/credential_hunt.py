@@ -1,6 +1,6 @@
 from modules.linux.base import LinuxModule
 from core.executor import Executor
-from core.logger import Logger
+from utils.logger import Logger
 from core.validator import Validator
 from typing import Dict, Any, List
 import re
@@ -47,7 +47,7 @@ class CredentialHunt(LinuxModule):
         
         # Check for world-readable sensitive files
         cmd = "find /home -name '.*history' -o -name '.env' -o -name 'config*' -type f -perm -o+r 2>/dev/null | head -20"
-        result = self.executor.execute_safe_command(cmd)
+        result = self.executor.run_command(cmd)
         
         if result.get('stdout'):
             files = [f.strip() for f in result['stdout'].split('\n') if f.strip()]

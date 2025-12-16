@@ -36,7 +36,7 @@ class CronJobs(LinuxModule):
                 continue
 
             command = f"ls -la {cron_dir}"
-            output = self.executor.execute_safe_command(command)
+            output = self.executor.run_command(command)
 
             if output.get("stdout"):
                 for line in output["stdout"].splitlines():

@@ -4,7 +4,7 @@ from utils.logger import Logger
 from core.executor import Executor
 from core.validator import Validator
 
-class LinuxModule(ABC):
+class Module(ABC):
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int, description: str):
         self.logger = logger
         self.executor = executor
@@ -66,3 +66,5 @@ class LinuxModule(ABC):
 
     def _severity_to_int(self, severity: str) -> int:
         return {"low": 0, "medium": 1, "high": 2, "critical": 3}.get(severity.lower(), -1)
+
+LinuxModule= Module

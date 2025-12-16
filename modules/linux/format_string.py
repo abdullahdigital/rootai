@@ -1,6 +1,6 @@
 from modules.linux.base import Module
 from core.executor import Executor
-from core.logger import Logger
+from utils.logger import Logger
 from core.validator import Validator
 from typing import Dict, Any
 

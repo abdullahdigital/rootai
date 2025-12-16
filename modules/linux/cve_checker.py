@@ -5,7 +5,7 @@ Technique #18: Known software vulnerabilities detection
 
 from modules.linux.base import LinuxModule
 from core.executor import Executor
-from core.logger import Logger
+from utils.logger import Logger
 from core.validator import Validator
 from typing import Dict, Any, List
 
@@ -34,7 +34,7 @@ class CVEChecker(LinuxModule):
     def check(self) -> bool:
         """Check system for potentially vulnerable packages"""
         self.logger.info("[CVE] 🔍 Checking for known vulnerable software...")
-        self.logger.explain("Checking versions of common packages with known privilege escalation CVEs")
+        self.logger.info("Checking versions of common packages with known privilege escalation CVEs")
         
         # First detect package manager
         pm = self._detect_package_manager()
@@ -60,7 +60,7 @@ class CVEChecker(LinuxModule):
     def _detect_package_manager(self) -> str:
         """Detect which package manager is used"""
         # Check for dpkg (Debian/Ubuntu)
-        result = self.executor.execute_safe_command("which dpkg")
+        result = self.executor.run_command("which dpkg")
         if result.get('stdout'):
             return 'dpkg'
         

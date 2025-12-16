@@ -50,7 +50,7 @@ class SUIDBinaries(LinuxModule):
     def check(self) -> bool:
         """Check for SUID binaries on the system"""
         self.logger.info("[SUID] 🔍 Scanning for SUID/SGID binaries...")
-        self.logger.explain("SUID (Set User ID) binaries execute with owner's privileges, "
+        self.logger.info("SUID (Set User ID) binaries execute with owner's privileges, "
                           "often root. Misconfigured or vulnerable SUID binaries can lead "
                           "to privilege escalation.")
         
@@ -60,7 +60,7 @@ class SUIDBinaries(LinuxModule):
         else:
             cmd = "find / -type f -perm -4000 2>/dev/null | head -100"
         
-        result = self.executor.execute_safe_command(cmd)
+        result = self.executor.run_command(cmd)
         
         if not result.get('success'):
             self.logger.warning("[SUID] Failed to enumerate SUID binaries")

@@ -26,7 +26,7 @@ class NFSMisconfig(LinuxModule):
             return False
 
         command = f"cat {self.exports_file}"
-        output = self.executor.execute_safe_command(command)
+        output = self.executor.run_command(command)
 
         if output.get("stdout"):
             exports_content = output["stdout"].strip()
