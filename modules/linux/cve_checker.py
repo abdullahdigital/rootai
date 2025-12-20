@@ -65,12 +65,12 @@ class CVEChecker(LinuxModule):
             return 'dpkg'
         
         # Check for rpm (RHEL/CentOS)
-        result = self.executor.execute_safe_command("which rpm")
+        result = self.executor.run_command("which rpm")
         if result.get('stdout'):
             return 'rpm'
         
         # Check for pacman (Arch)
-        result = self.executor.execute_safe_command("which pacman")
+        result = self.executor.run_command("which pacman")
         if result.get('stdout'):
             return 'pacman'
         
@@ -87,7 +87,7 @@ class CVEChecker(LinuxModule):
         else:
             return ""
         
-        result = self.executor.execute_safe_command(cmd)
+        result = self.executor.run_command(cmd)
         if result.get('stdout'):
             return result['stdout'].strip()
         return ""

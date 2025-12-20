@@ -6,8 +6,7 @@ from typing import Dict, Any
 
 class GTFOBins(Module):
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config)
-        self.name = "GTFOBins Check"
+        super().__init__(logger, executor, validator, config, "GTFOBins", 1004, "Detects binaries that can be abused for privilege escalation using GTFOBins techniques.")
         # A list of common binaries found in GTFOBins that can be abused for privilege escalation
         self.gtfobins_list = [
             "awk", "bash", "busybox", "cat", "chmod", "cp", "curl", "dash", "diff",
@@ -20,7 +19,7 @@ class GTFOBins(Module):
         ]
 
     def check(self) -> bool:
-        self.logger.info(f"Running {self.name} check...")
+        self.logger.info(f"Running {self.module_name} check...")
         found_gtfobins = []
         for binary in self.gtfobins_list:
             command = f"which {binary}"

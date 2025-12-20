@@ -1,5 +1,6 @@
 from utils.logger import Logger
 from utils.colors import Colors
+from typing import Dict, Any
 
 class Reporter:
     def __init__(self, logger: Logger):
@@ -17,7 +18,18 @@ class Reporter:
     def add_ai_decision(self, decision: dict):
         self.ai_decision = decision
 
-    def generate_report(self):
+    def generate_report(self, all_findings: Dict[str, Any], ai_decision: Dict[str, Any]):
+        self.ai_decision = ai_decision
+        self.potential_vectors = []
+        for module_name, findings in all_findings.items():
+            if findings and findings.get("exploitable"):
+                for vector in findings["exploitable"]:
+                    self.potential_vectors.append({
+                        "name": module_name,
+                        "check_results": findings.get("ai_context", "No specific check results available."),
+                        "analysis": findings.get("ai_context", "No specific analysis available."),
+                        "recommendation": findings.get("recommendations", ["No specific recommendations available."])
+                    })
         self.logger.info(f"\n{Colors.BLUE}========================================{Colors.ENDC}")
         self.logger.info(f"{Colors.BLUE}        RootAI Scan Report{Colors.ENDC}")
         self.logger.info(f"{Colors.BLUE}========================================{Colors.ENDC}")

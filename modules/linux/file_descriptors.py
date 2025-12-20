@@ -19,7 +19,7 @@ class FileDescriptors(Module):
         self.logger.debug("Checking for processes with FDs to /etc/shadow or /etc/sudoers...")
         for sensitive_file in ["/etc/shadow", "/etc/sudoers"]:
             lsof_command = f"lsof -Fpfn 2>/dev/null | awk '/^p/{{pid=$0}}/^{sensitive_file}/{{print pid, $0}}'"
-            lsof_output = self.executor.execute_command(lsof_command)
+            lsof_output = self.executor.run_command(lsof_command)
             if lsof_output.get("stdout"):
                 for line in lsof_output["stdout"].strip().splitlines():
                     parts = line.split(' ')
@@ -31,7 +31,7 @@ class FileDescriptors(Module):
 
                         # Get process command line for context
                         cmdline_command = f"cat /proc/{pid}/cmdline 2>/dev/null"
-                        cmdline_output = self.executor.execute_command(cmdline_command)
+                        cmdline_output = self.executor.run_command(cmdline_command)
                         cmdline = cmdline_output.get("stdout", "").replace('\0', ' ').strip()
 
                         self.results["potential_vectors"].append({
@@ -48,7 +48,7 @@ class FileDescriptors(Module):
         self.logger.debug("Checking for processes with FDs to /dev/mem or /dev/kmem...")
         for device_file in ["/dev/mem", "/dev/kmem"]:
             lsof_command = f"lsof -Fpfn 2>/dev/null | awk '/^p/{{pid=$0}}/^{device_file}/{{print pid, $0}}'"
-            lsof_output = self.executor.execute_command(lsof_command)
+            lsof_output = self.executor.run_command(lsof_command)
             if lsof_output.get("stdout"):
                 for line in lsof_output["stdout"].strip().splitlines():
                     parts = line.split(' ')
@@ -59,7 +59,7 @@ class FileDescriptors(Module):
                         file_path = file_line[1:] # Remove 'f'
 
                         cmdline_command = f"cat /proc/{pid}/cmdline 2>/dev/null"
-                        cmdline_output = self.executor.execute_command(cmdline_command)
+                        cmdline_output = self.executor.run_command(cmdline_command)
                         cmdline = cmdline_output.get("stdout", "").replace('\0', ' ').strip()
 
                         self.results["potential_vectors"].append({

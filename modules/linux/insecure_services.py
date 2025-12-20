@@ -32,13 +32,13 @@ class InsecureServices(LinuxModule):
             for service in running_services:
                 # Get service file path
                 service_file_command = f"systemctl show {service} -p FragmentPath --value"
-                service_file_output = self.executor.execute_safe_command(service_file_command)
+                service_file_output = self.executor.run_command(service_file_command)
                 service_file = service_file_output.get("stdout", "").strip()
 
                 if service_file and self.validator.is_safe_path(service_file):
                     # Check permissions of the service file
                     permissions_command = f"stat -c '%a %U %G' {service_file}"
-                    permissions_output = self.executor.execute_safe_command(permissions_command)
+                    permissions_output = self.executor.run_command(permissions_command)
                     if permissions_output.get("stdout"):
                         permissions_str = permissions_output["stdout"].strip()
                         mode, owner, group = permissions_str.split(' ')
@@ -63,7 +63,7 @@ class InsecureServices(LinuxModule):
         # Check for services with insecure configurations (e.g., ExecStart with no absolute path)
         self.logger.debug("Checking for services with insecure configurations...")
         command = "grep -r 'ExecStart' /etc/systemd/system/ /lib/systemd/system/ 2>/dev/null"
-        exec_start_output = self.executor.execute_safe_command(command)
+        exec_start_output = self.executor.run_command(command)
         if exec_start_output.get("stdout"):
             exec_start_lines = exec_start_output["stdout"].strip().splitlines()
             for line in exec_start_lines:

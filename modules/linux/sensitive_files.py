@@ -39,7 +39,6 @@ class SensitiveFiles(LinuxModule):
         found_any = False
 
         for file_pattern in self.sensitive_file_paths:
-            if self.validator.is_safe_pattern(file_pattern):
                 find_command = f"find {file_pattern} -type f 2>/dev/null"
                 file_output = self.executor.run_command(find_command)
                 if file_output.get("stdout"):
@@ -48,7 +47,7 @@ class SensitiveFiles(LinuxModule):
                         if self.validator.is_safe_path(file):
                             # Check file permissions
                             permissions_command = f"stat -c '%a %U %G' {file}"
-                            permissions_output = self.executor.execute_safe_command(permissions_command)
+                            permissions_output = self.executor.run_command(permissions_command)
                             if permissions_output.get("stdout"):
                                 mode, owner, group = permissions_output["stdout"].strip().split()
                                 filename = os.path.basename(file)

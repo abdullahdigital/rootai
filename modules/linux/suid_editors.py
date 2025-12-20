@@ -24,7 +24,7 @@ class SUIDEditors(Module):
             if self.validator.is_safe_path(editor_path):
                 # Check if the editor exists and has SUID/SGID bit set
                 find_command = f"find {editor_path} -perm /u=s,g=s -type f 2>/dev/null"
-                find_output = self.executor.execute_command(find_command)
+                find_output = self.executor.run_command(find_command)
 
                 if find_output.get("stdout"):
                     self.results["potential_vectors"].append({

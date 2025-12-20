@@ -52,7 +52,7 @@ class CronJobs(LinuxModule):
 
         # Check user crontabs
         command_users = "getent passwd | cut -d: -f1"
-        users_output = self.executor.execute_safe_command(command_users)
+        users_output = self.executor.run_command(command_users)
         if users_output.get("stdout"):
             users = users_output["stdout"].strip().splitlines()
             for user in users:
@@ -61,7 +61,7 @@ class CronJobs(LinuxModule):
                     continue
 
                 command_crontab = f"crontab -l -u {user}"
-                crontab_output = self.executor.execute_safe_command(command_crontab)
+                crontab_output = self.executor.run_command(command_crontab)
                 if crontab_output.get("stdout") and "no crontab for" not in crontab_output["stdout"]:
                     for line in crontab_output["stdout"].splitlines():
                         if line.strip() and not line.strip().startswith("#"):

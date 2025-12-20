@@ -1,13 +1,12 @@
 from modules.linux.base import Module
-from modules.linux.logger import Logger
+from utils.logger import Logger
 from modules.linux.executor import Executor
 from modules.linux.validator import Validator
 from typing import Dict, Any
 
 class Sudoedit(Module):
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "Sudoedit")
-        self.description = "Detects potential privilege escalation vectors related to sudoedit configurations."
+        super().__init__(logger, executor, validator, config, "Sudoedit", 1009, "Detects potential privilege escalation vectors related to sudoedit configurations.")
         self.sudoers_paths = ["/etc/sudoers", "/etc/sudoers.d/"]
         self.sensitive_files = [
             "/etc/passwd", "/etc/shadow", "/etc/sudoers", "/etc/sudoers.d/",

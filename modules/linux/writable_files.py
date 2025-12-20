@@ -65,7 +65,7 @@ class WritableFiles(LinuxModule):
             self.writable_files = [f.strip() for f in result_files['stdout'].split('\n') if f.strip()]
         
         # Check for world-writable directories
-        result_dirs = self.executor.execute_safe_command(cmd_dirs)
+        result_dirs = self.executor.run_command(cmd_dirs)
         if result_dirs.get('success') and result_dirs.get('stdout'):
             self.writable_dirs = [d.strip() for d in result_dirs['stdout'].split('\n') if d.strip()]
         
@@ -86,7 +86,7 @@ class WritableFiles(LinuxModule):
             if os.path.exists(path):
                 # Check if writable by others
                 cmd = f"test -w {path} && echo 'writable' || echo 'not-writable'"
-                result = self.executor.execute_safe_command(cmd)
+                result = self.executor.run_command(cmd)
                 
                 if result.get('stdout') and 'writable' in result['stdout']:
                     severity = 'critical' if path in self.critical_files else 'high'
@@ -246,7 +246,7 @@ class WritableFiles(LinuxModule):
         """Check if file is executable"""
         try:
             cmd = f"test -x {file_path} && echo 'executable' || echo 'not-executable'"
-            result = self.executor.execute_safe_command(cmd)
+            result = self.executor.run_command(cmd)
             return result.get('stdout', '').strip() == 'executable'
         except:
             return False
@@ -254,7 +254,7 @@ class WritableFiles(LinuxModule):
     def _is_in_path(self, dir_path: str) -> bool:
         """Check if directory is in system PATH"""
         cmd = "echo $PATH | tr ':' '\n'"
-        result = self.executor.execute_safe_command(cmd)
+        result = self.executor.run_command(cmd)
         
         if result.get('stdout'):
             path_dirs = [p.strip() for p in result['stdout'].split('\n') if p.strip()]

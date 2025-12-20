@@ -1,13 +1,12 @@
 from modules.linux.base import Module
-from modules.linux.logger import Logger
+from utils.logger import Logger
 from modules.linux.executor import Executor
 from modules.linux.validator import Validator
 from typing import Dict, Any
 
 class FilesystemACLs(Module):
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "FilesystemACLs")
-        self.description = "Detects insecure filesystem ACLs (Access Control Lists) that could lead to privilege escalation."
+        super().__init__(logger, executor, validator, config, "FilesystemACLs", 1007, "Detects insecure filesystem ACLs (Access Control Lists) that could lead to privilege escalation.")
         self.sensitive_paths = [
             "/etc/passwd", "/etc/shadow", "/etc/sudoers", "/etc/sudoers.d/",
             "/etc/crontab", "/etc/fstab", "/etc/hosts", "/etc/network/interfaces",

@@ -46,7 +46,7 @@ class PathHijack(LinuxModule):
                 
             # Check if writable
             cmd = f"test -w '{directory}' && echo 'writable'"
-            result = self.executor.execute_safe_command(cmd)
+            result = self.executor.run_command(cmd)
             
             if result.get('stdout') and 'writable' in result['stdout']:
                 self.writable_dirs.append(directory)
@@ -58,7 +58,7 @@ class PathHijack(LinuxModule):
     
     def _check_sudo_commands(self) -> None:
         """Check sudo privileges for relative path commands"""
-        result = self.executor.execute_safe_command("sudo -l 2>/dev/null")
+        result = self.executor.run_command("sudo -l 2>/dev/null")
         if result.get('stdout'):
             output = result['stdout']
             # Look for commands without absolute paths

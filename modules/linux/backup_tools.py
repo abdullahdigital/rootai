@@ -1,20 +1,19 @@
 from modules.linux.base import Module
-from modules.linux.logger import Logger
+from utils.logger import Logger
 from modules.linux.executor import Executor
 from modules.linux.validator import Validator
 from typing import Dict, Any
 
 class BackupTools(Module):
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "BackupTools")
-        self.description = "Detects insecure configurations in backup tools and related files."
+        super().__init__(logger, executor, validator, config, "BackupTools", 1008, "Detects insecure configurations in backup tools and related files.")
         self.backup_tool_paths = [
             "/etc/backup.d/", "/etc/duplicity/", "/etc/rsync.conf", "/etc/rdiff-backup.conf",
             "/var/backups/", "/var/lib/backups/", "/root/backups/", "/home/*/backups/"
         ]
         self.backup_tool_keywords = ["backup", "dump", "restore", "archive", "tar", "zip", "duplicity", "rsync", "rdiff-backup"]
 
-    def _check_privilege_escalation(self) -> None:
+    def check(self) -> bool:
         self.logger.info("Scanning for insecure backup tool configurations...")
 
         # Check common backup tool configuration directories and files
@@ -94,3 +93,39 @@ class BackupTools(Module):
                                         "matches": grep_script_output["stdout"].strip().splitlines(),
                                         "severity": "Critical"
                                     })
+        return len(self.results.get("potential_vectors", [])) > 0
+
+    def analyze(self) -> Dict[str, Any]:
+        if not self.results.get("potential_vectors"):
+            return {'exploitable': []}
+        
+        exploitable_findings = []
+        for vector in self.results["potential_vectors"]:
+            exploitable_findings.append({
+                'type': vector['type'],
+                'description': vector['description'],
+                'severity': vector['severity'],
+                'file': vector['file']
+            })
+        
+        return {
+            'exploitable': exploitable_findings,
+            'ai_context': f"Found {len(exploitable_findings)} potential backup tool misconfiguration vectors."
+        }
+
+    def recommend(self) -> Dict[str, Any]:
+        if not self.results.get("potential_vectors"):
+            return {"action": "None", "reason": "No insecure backup tool configurations found."}
+
+        recommendations = ["To mitigate risks associated with insecure backup tool configurations:"]
+        for finding in self.results["potential_vectors"]:
+            if finding['type'] == "Insecure Backup Configuration/File Permissions":
+                recommendations.append(f"- Restrict permissions on {finding['file']} (current mode: {finding['permissions']}) to prevent unauthorized access. Use `chmod` to set appropriate permissions (e.g., 600 or 640).")
+            elif finding['type'] == "Sensitive Information in Backup Configuration":
+                recommendations.append(f"- Review {finding['file']} for sensitive information and remove it. Ensure credentials are not stored in plain text.")
+            elif finding['type'] == "Insecure Backup Script Permissions":
+                recommendations.append(f"- Restrict permissions on backup script {finding['file']} (current mode: {finding['permissions']}) to prevent unauthorized modification or execution.")
+            elif finding['type'] == "Sensitive Information/Insecure Commands in Backup Script":
+                recommendations.append(f"- Review backup script {finding['file']} for sensitive information or insecure commands. Remove sensitive data and ensure commands are secure.")
+        
+        return {"action": "Implement secure backup practices", "reason": "Insecure backup tool configurations found.", "details": recommendations}

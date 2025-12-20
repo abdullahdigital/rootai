@@ -6,10 +6,9 @@ from typing import Dict, Any
 
 class ContainerRuntime(Module):
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "ContainerRuntime")
-        self.description = "Detects misconfigurations in container runtimes (e.g., Docker) that can lead to privilege escalation."
+        super().__init__(logger, executor, validator, config, "ContainerRuntime", 1005, "Detects misconfigurations in container runtimes (e.g., Docker) that can lead to privilege escalation.")
 
-    def _check_privilege_escalation(self) -> None:
+    def check(self) -> bool:
         self.logger.info("Checking for container runtime misconfigurations...")
 
         # Check for Docker socket exposure
@@ -33,6 +32,34 @@ class ContainerRuntime(Module):
                     })
                     self.logger.critical(f"Insecure Docker socket permissions: {docker_socket_path}")
 
+        return len(self.results.get("potential_vectors", [])) > 0
+
+
+    def analyze(self) -> Dict[str, Any]:
+        if not self.results.get("potential_vectors"):
+            return {'exploitable': []}
+        exploitable_findings = []
+        for vector in self.results["potential_vectors"]:
+            exploitable_findings.append({
+                'type': vector['type'],
+                'description': vector['description'],
+                'severity': 'Critical',
+                'file': vector['file']
+            })
+        return {
+            'exploitable': exploitable_findings,
+            'ai_context': f"Found {len(exploitable_findings)} container runtime misconfiguration vectors that can lead to privilege escalation."
+        }
+
+    def recommend(self) -> Dict[str, Any]:
+        if not self.results.get("potential_vectors"):
+            return {"action": "None", "reason": "No container runtime misconfigurations found."}
+        recommendations = ["To mitigate container runtime privilege escalation risks:"]
+        for finding in self.results["potential_vectors"]:
+            recommendations.append(f"- Restrict permissions for {finding['file']} to mode 600 and ensure only root owns it.")
+            recommendations.append(f"- Remove non-essential users from the 'docker' group to prevent unauthorized socket access.")
+        return {"action": "Harden container runtime configurations", "reason": "Critical container runtime misconfigurations found.", "details": recommendations}
+
         # Check if current user is in the docker group
         self.logger.debug("Checking if current user is in the docker group...")
         groups_command = "groups"
@@ -46,3 +73,4 @@ class ContainerRuntime(Module):
             self.logger.critical("Current user is in the 'docker' group.")
 
         self.logger.info("Container runtime misconfiguration check completed.")
+        return len(self.results.get("potential_vectors", [])) > 0

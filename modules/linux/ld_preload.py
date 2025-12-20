@@ -6,8 +6,7 @@ from typing import Dict, Any
 
 class LDPreload(Module):
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "LDPreload")
-        self.description = "Detects misconfigurations related to LD_PRELOAD that can lead to privilege escalation."
+        super().__init__(logger, executor, validator, config, "LDPreload", 1001, "Detects misconfigurations related to LD_PRELOAD that can lead to privilege escalation.")
 
     def check(self) -> bool:
         self.logger.info("Checking for LD_PRELOAD misconfigurations...")
@@ -16,7 +15,7 @@ class LDPreload(Module):
         # Check for LD_PRELOAD environment variable in /etc/environment or /etc/profile
         self.logger.debug("Checking /etc/environment and /etc/profile for LD_PRELOAD...")
         for env_file in ["/etc/environment", "/etc/profile"]:
-            if self.validator.is_safe_path(env_file):
+            if self.validator.validate_path(env_file):
                 grep_command = f"grep -E 'LD_PRELOAD' {env_file} 2>/dev/null"
                 grep_output = self.executor.run_command(grep_command)
                 if grep_output.get("stdout"):
@@ -33,7 +32,7 @@ class LDPreload(Module):
         # Check for /etc/ld.so.preload file
         self.logger.debug("Checking for /etc/ld.so.preload file...")
         ld_so_preload_file = "/etc/ld.so.preload"
-        if self.validator.is_safe_path(ld_so_preload_file):
+        if self.validator.validate_path(ld_so_preload_file):
             ls_command = f"ls -l {ld_so_preload_file} 2>/dev/null"
             ls_output = self.executor.run_command(ls_command)
             if ls_output.get("stdout"):

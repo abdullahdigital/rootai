@@ -22,19 +22,19 @@ class Executor:
         self.logger.debug(f"{Colors.GRAY}[DEBUG] Running command: {command}{Colors.ENDC}")
         try:
             result = subprocess.run(command, shell=shell, check=check, capture_output=capture_output, text=text, timeout=10)
-            if result.returncode != 0:
-                self.logger.error(f"{Colors.RED}[ERROR] Command failed with exit code {result.returncode}: {command}\n{result.stderr.strip()}{Colors.ENDC}")
-                return f"Error: {result.stderr.strip()}"
-            return result.stdout.strip() if capture_output else ""
+            return {"stdout": result.stdout.strip(), "stderr": result.stderr.strip(), "returncode": result.returncode}
         except subprocess.CalledProcessError as e:
             self.logger.error(f"{Colors.RED}[ERROR] Command failed: {command}\n{e.stderr.strip()}{Colors.ENDC}")
-            return f"Error: {e.stderr.strip()}"
+            return {"stdout": "", "stderr": e.stderr.strip(), "returncode": e.returncode}
         except FileNotFoundError:
-            self.logger.error(f"{Colors.RED}[ERROR] Command not found: {command[0] if isinstance(command, list) else command.split()[0]}{Colors.ENDC}")
-            return f"Error: Command not found: {command[0] if isinstance(command, list) else command.split()[0]}"
+            error_msg = f"Command not found: {command[0] if isinstance(command, list) else command.split()[0]}"
+            self.logger.error(f"{Colors.RED}[ERROR] {error_msg}{Colors.ENDC}")
+            return {"stdout": "", "stderr": error_msg, "returncode": 127} # 127 is common exit code for command not found
         except subprocess.TimeoutExpired:
-            self.logger.error(f"{Colors.RED}[ERROR] Command timed out after 10 seconds: {command}{Colors.ENDC}")
-            return "Error: Command timed out"
+            error_msg = f"Command timed out after 10 seconds: {command}"
+            self.logger.error(f"{Colors.RED}[ERROR] {error_msg}{Colors.ENDC}")
+            return {"stdout": "", "stderr": error_msg, "returncode": 124} # 124 is common exit code for timeout
         except Exception as e:
-            self.logger.error(f"{Colors.RED}[ERROR] An unexpected error occurred while running command {command}: {e}{Colors.ENDC}")
-            return f"Error: {e}"
+            error_msg = f"An unexpected error occurred while running command {command}: {e}"
+            self.logger.error(f"{Colors.RED}[ERROR] {error_msg}{Colors.ENDC}")
+            return {"stdout": "", "stderr": error_msg, "returncode": 1}
