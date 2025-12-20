@@ -11,8 +11,8 @@ from typing import Dict, Any, List
 import re
 
 class SudoMisconfig(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "SudoMisconfig", 4,
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
+        super().__init__(logger, executor, validator, config, module_name, 4,
                         "Check for sudo misconfigurations and GTFOBins abuse")
         
         # GTFOBins commands that are commonly exploitable

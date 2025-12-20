@@ -5,14 +5,14 @@ from core.validator import Validator
 from typing import Dict, Any, List
 
 class SetcapBinaries(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="SetcapBinaries",
-            technique_id=9, # Continuing from technique_id 8 for nfs_misconfig.py
+            module_name=module_name,
+            technique_id=9,
             description="Scan for binaries with Linux capabilities set that can be abused for privilege escalation."
         )
         self.findings: List[Dict[str, Any]] = []

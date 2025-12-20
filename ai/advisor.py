@@ -1,5 +1,5 @@
 import os
-import google.generativeai as genai
+import google.genai as genai
 from dotenv import load_dotenv
 from utils.logger import Logger
 from utils.colors import Colors
@@ -26,8 +26,7 @@ class AIAgent:
         
         try:
             # Try Gemini first, fallback to OpenAI format
-            genai.configure(api_key=api_key)
-            self.model = genai.GenerativeModel('gemini-pro')
+            self.model = genai.GenerativeModel('gemini-pro', api_key=api_key)
             self.enabled = True
             self.provider = "gemini"
             self.logger.success("[AI] Gemini AI initialized")

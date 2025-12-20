@@ -5,8 +5,8 @@ from core.validator import Validator
 from typing import Dict, Any
 
 class RootScripts(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "RootScripts", 3, 
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
+        super().__init__(logger, executor, validator, config, module_name, technique_id, 
                         "Find writable scripts executed by root")
         
         self.dirs_to_scan = [

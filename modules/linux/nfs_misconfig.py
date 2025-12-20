@@ -6,13 +6,13 @@ from typing import Dict, Any, List
 import os
 
 class NFSMisconfig(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="NFSMisconfig",
+            module_name=module_name,
             technique_id=8, # Continuing from technique_id 7 for capabilities.py
             description="Scan for NFS misconfigurations like no_root_squash that can lead to privilege escalation."
         )

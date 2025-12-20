@@ -13,13 +13,13 @@ import os
 class WritableFiles(LinuxModule):
     """World-writable files and directories detection and analysis"""
     
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="WritableFiles",
+            module_name=module_name,
             technique_id=2,
             description="Scan for world-writable files and directories"
         )

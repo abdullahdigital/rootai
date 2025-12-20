@@ -5,8 +5,8 @@ from core.validator import Validator
 from typing import Dict, Any
 
 class LDPreload(Module):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "LDPreload", 1001, "Detects misconfigurations related to LD_PRELOAD that can lead to privilege escalation.")
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
+        super().__init__(logger, executor, validator, config, module_name, technique_id, "Detects misconfigurations related to LD_PRELOAD that can lead to privilege escalation.")
 
     def check(self) -> bool:
         self.logger.info("Checking for LD_PRELOAD misconfigurations...")

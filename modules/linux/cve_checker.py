@@ -10,13 +10,13 @@ from core.validator import Validator
 from typing import Dict, Any, List
 
 class CVEChecker(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="CVEChecker",
+            module_name=module_name,
             technique_id=18,
             description="Check for known vulnerable software versions"
         )
@@ -128,38 +128,45 @@ class CVEChecker(LinuxModule):
             return 'high'
         else:
             return 'medium'
-    
+
+    def _severity_to_int(self, severity: str) -> int:
+        return {"low": 0, "medium": 1, "high": 2, "critical": 3}.get(severity.lower(), -1)
+
     def analyze(self) -> Dict[str, Any]:
         """Analyze found vulnerabilities"""
+        self.logger.info("Analyzing collected CVE findings...")
         if not self.found_vulnerable:
-            return {'exploitable': [], 'ai_context': 'No vulnerable packages found'}
-        
-        self.logger.info("[CVE] 🔬 Analyzing vulnerable packages...")
-        
+            self.exploitable_findings = []
+            return {
+                "exploitable": False,
+                "ai_context": self._generate_ai_context("No vulnerable packages found."),
+                "recommendations": []
+            }
+
+        self.exploitable_findings = []
         for vuln in self.found_vulnerable:
-            if vuln['severity'] == 'critical':
-                self.logger.critical(f"[CVE] 🚨 CRITICAL: {vuln['package']} {vuln['version']}")
-            elif vuln['severity'] == 'high':
-                self.logger.warning(f"[CVE] ⚠️  HIGH: {vuln['package']} {vuln['version']}")
-            else:
-                self.logger.info(f"[CVE] ℹ️  MEDIUM: {vuln['package']} {vuln['version']}")
-        
-        return {
-            'exploitable': self.found_vulnerable,
-            'ai_context': self._generate_ai_context(),
-            'recommendations': ['Check CVE databases for exact vulnerabilities', 'Update packages if possible']
+            finding = {
+                'type': "Known Software Vulnerability",
+                'description': f"Package {vuln['package']} version {vuln['version']} is potentially vulnerable.",
+                'severity': vuln['severity'],
+                'package': vuln['package'],
+                'version': vuln['version']
+            }
+            self.exploitable_findings.append(finding)
+
+        analysis_results = {
+            "exploitable": True,
+            "ai_context": self._generate_ai_context(
+                f"Identified {len(self.exploitable_findings)} potentially vulnerable packages. "
+                f"Highest severity: {max([f['severity'] for f in self.exploitable_findings], key=self._severity_to_int) if self.exploitable_findings else 'none'}."
+            ),
+            "recommendations": self._generate_recommendations(self.exploitable_findings)
         }
+        return analysis_results
     
-    def _generate_ai_context(self) -> str:
-        """Generate context for AI analysis"""
-        context = "POTENTIALLY VULNERABLE PACKAGES:\n"
-        
-        for vuln in self.found_vulnerable:
-            context += f"- {vuln['package']} {vuln['version']} (Severity: {vuln['severity']})\n"
-        
-        context += "\nNEXT STEPS:\n"
-        context += "1. Verify exact CVE numbers for these versions\n"
-        context += "2. Search for public exploits matching OS and version\n"
-        context += "3. Check if safe exploitation is possible\n"
-        
-        return context
+    def recommend(self) -> Dict[str, Any]:
+        """Provide recommendations for found vulnerabilities"""
+        if not self.exploitable_findings:
+            return {"action": "None", "reason": "No exploitable CVEs found.", "recommendations": []}
+
+        return self._generate_recommendations(self.exploitable_findings)

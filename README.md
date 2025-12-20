@@ -59,6 +59,40 @@ RootAI follows a clean Python architecture:
 ## Safety Model
 RootAI is designed with safety as a paramount concern for lab environments. It operates in a detection-first mode, with exploitation actions explicitly disabled by default (`safe_mode: true` in `config.yaml`). The AI agent is instructed to only recommend and attempt safe, lab-appropriate actions, avoiding any destructive or irreversible operations. All actions are logged and transparently displayed in the terminal.
 
+## Installation and Setup
+
+To get RootAI up and running, follow these steps:
+
+1.  **Clone the Repository:**
+    ```bash
+    git clone https://github.com/abdullahdigital/rootai
+    cd rootai
+    ```
+
+2.  **Create and Activate a Virtual Environment:**
+    ```bash
+    python3 -m venv venv
+    source venv/bin/activate  # On Windows, use `.\venv\Scripts\activate`
+    ```
+
+3.  **Install Dependencies:**
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+4.  **Configure API Key:**
+    Copy the example environment file and replace `"YOUR_GEMINI_API_KEY"` with your actual Gemini API key:
+    ```bash
+    cp .env.example .env
+    # Open .env and set:
+    # GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
+    ```
+
+5.  **Run the Framework:**
+    ```bash
+    python3 run.py
+    ```
+
 ## Demo Workflow
 1.  **Setup:** Ensure Python 3 and required dependencies are installed. Copy `.env.example` to `.env` and add your OpenAI API key. Review `config.yaml` to enable/disable modules and set `safe_mode`.
 2.  **Run:** Execute `python3 run.py` from the project root.

@@ -1,12 +1,21 @@
 from modules.linux.base import Module
 from utils.logger import Logger
-from modules.linux.executor import Executor
-from modules.linux.validator import Validator
+from core.executor import Executor
+from core.validator import Validator
+
 from typing import Dict, Any
 
-class APIKeys(Module):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "APIKeys", 1010, "Detects exposed API keys and other sensitive credentials in common files and directories.")
+class APIKeys(LinuxModule):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
+        super().__init__(
+            logger=logger,
+            executor=executor,
+            validator=validator,
+            config=config,
+            module_name=module_name,
+            technique_id=technique_id,
+            description="Detects exposed API keys and other sensitive credentials in common files and directories."
+        )
         self.search_paths = [
             "/etc/", "/var/www/", "/opt/", "/srv/", "/home/", "/root/",
             "/var/log/", "/var/mail/", "/var/spool/", "/tmp/",
@@ -29,7 +38,7 @@ class APIKeys(Module):
                 # Find files with relevant extensions in the search path
                 for ext in self.file_extensions:
                     find_command = f"find {path} -type f -name '*{ext}' -print 2>/dev/null"
-                    find_output = self.executor.execute_command(find_command)
+                    find_output = self.executor.run_command(find_command)
 
                     if find_output.get("stdout"):
                         files_to_check = find_output["stdout"].strip().splitlines()
@@ -38,42 +47,35 @@ class APIKeys(Module):
                                 # Grep for API key patterns in the file content
                                 for pattern in self.api_key_patterns:
                                     grep_command = f"grep -i -E '{pattern}' {file_path} 2>/dev/null"
-                                    grep_output = self.executor.execute_command(grep_command)
+                                    grep_output = self.executor.run_command(grep_command)
 
                                     if grep_output.get("stdout"):
-                                        self.results["potential_vectors"].append({
+                                        self.exploitable_findings.append({
                                             "type": "Exposed API Key/Sensitive Credential",
                                             "description": f"Potentially exposed API key or sensitive credential found in {file_path}. Matched pattern: {pattern}.",
                                             "file": file_path,
                                             "matches": grep_output["stdout"].strip().splitlines(),
                                             "severity": "Critical"
                                         })
-        return len(self.results.get("potential_vectors", [])) > 0
+        return len(self.exploitable_findings) > 0
 
     def analyze(self) -> Dict[str, Any]:
-        if not self.results.get("potential_vectors"):
-            return {'exploitable': []}
+        if not self.exploitable_findings:
+            return {'exploitable': [], 'ai_context': 'No exposed API keys or sensitive credentials found.'}
         
-        exploitable_findings = []
-        for vector in self.results["potential_vectors"]:
-            exploitable_findings.append({
-                'type': vector['type'],
-                'description': vector['description'],
-                'severity': vector['severity'],
-                'file': vector['file']
-            })
+        ai_context = self._generate_ai_context(self.exploitable_findings)
         
         return {
-            'exploitable': exploitable_findings,
-            'ai_context': f"Found {len(exploitable_findings)} potential API key/sensitive credential exposure vectors."
+            'exploitable': self.exploitable_findings,
+            'ai_context': ai_context
         }
 
     def recommend(self) -> Dict[str, Any]:
-        if not self.results.get("potential_vectors"):
+        if not self.exploitable_findings:
             return {"action": "None", "reason": "No exposed API keys or sensitive credentials found."}
 
         recommendations = ["To mitigate risks associated with exposed API keys and sensitive credentials:"]
-        for finding in self.results["potential_vectors"]:
+        for finding in self.exploitable_findings:
             recommendations.append(f"- Review {finding['file']} for the exposed pattern '{finding['matches'][0] if finding['matches'] else ''}' and remove or secure it. Ensure sensitive data is not hardcoded.")
         
-        return {"action": "Implement security best practices", "reason": "Exposed API keys or sensitive credentials found.", "details": recommendations}
+        return self._generate_recommendations(recommendations)

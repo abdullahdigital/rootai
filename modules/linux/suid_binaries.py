@@ -14,13 +14,13 @@ import os
 class SUIDBinaries(LinuxModule):
     """SUID/SGID binaries privilege escalation detection and analysis"""
     
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="SUIDBinaries",
+            module_name=module_name,
             technique_id=1,
             description="Scan for SUID/SGID binaries with known exploitation paths"
         )

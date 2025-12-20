@@ -22,7 +22,7 @@ def main():
 
     executor = Executor(logger, config.get("safe_mode", True))
     validator = Validator(logger)
-    enumerator = Enumerator(logger)
+    enumerator = Enumerator(logger, executor, validator)
     ai_agent = AIAgent(logger, config)
     reporter = Reporter(logger)
 

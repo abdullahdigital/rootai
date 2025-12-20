@@ -58,7 +58,8 @@ class Scanner:
                         logger=self.logger,
                         executor=self.executor,
                         validator=self.validator,
-                        config=self.config
+                        config=self.config,
+                        module_name=module_name
                     )
                     self.logger.debug(f"Loaded module: {module_name}")
                     

@@ -6,14 +6,14 @@ from typing import Dict, Any, List
 import os
 
 class InsecureServices(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="InsecureServices",
-            technique_id=11, # Continuing from technique_id 10 for cron_jobs.py
+            module_name=module_name,
+            technique_id=technique_id,
             description="Detects insecure service configurations that could lead to privilege escalation."
         )
         self.findings: List[Dict[str, Any]] = []

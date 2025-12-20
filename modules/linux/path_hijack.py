@@ -11,8 +11,8 @@ from typing import Dict, Any, List
 import os
 
 class PathHijack(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
-        super().__init__(logger, executor, validator, config, "PathHijack", 5,
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
+        super().__init__(logger, executor, validator, config, module_name, technique_id,
                         "Check for PATH hijacking opportunities")
         
         self.current_path = ""

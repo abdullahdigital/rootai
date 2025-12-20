@@ -5,14 +5,14 @@ from core.validator import Validator
 from typing import Dict, Any, List
 
 class Capabilities(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="Capabilities",
-            technique_id=7, # Continuing from technique_id 6 for kernel_exploits.py
+            module_name=module_name,
+            technique_id=technique_id,
             description="Scan for binaries with dangerous Linux capabilities that can be abused for privilege escalation."
         )
         self.dangerous_capabilities = [
@@ -61,27 +61,17 @@ class Capabilities(LinuxModule):
 
     def analyze(self) -> Dict[str, Any]:
         self.logger.info("Analyzing collected capability findings...")
-        analysis_results = {
-            "exploitable": False,
-            "ai_context": "",
-            "recommendations": []
-        }
 
         if not self.findings:
-            analysis_results["ai_context"] = self._generate_ai_context(
-                f"No dangerous capabilities found on the system."
-            )
-            return analysis_results
+            return {'exploitable': [], 'ai_context': 'No dangerous capabilities found on the system.'}
 
-        exploitable_found = False
-        self.exploitable_findings = [] # Initialize or clear for each analysis run
+        self.exploitable_findings = []
         for finding in self.findings:
             severity = "medium"
             exploit_suggestion = f"Research {finding['capability']} abuse for {finding['file_path']}. Common exploits involve using the capability to bypass file permissions or execute commands as root."
             
             if finding['capability'] in ["cap_setuid", "cap_setgid", "cap_dac_override", "cap_chown", "cap_fowner", "cap_sys_ptrace", "cap_sys_admin"]:
                 severity = "high"
-                exploitable_found = True
                 exploit_suggestion = f"The capability '{finding['capability']}' on '{finding['file_path']}' is highly dangerous. It can often be directly abused for root privileges. For example, 'cap_setuid' can allow setting arbitrary UIDs, 'cap_dac_override' bypasses file permissions, and 'cap_sys_admin' grants broad system control. Consult GTFOBins or capability-specific exploit databases for direct exploitation methods."
             
             self.exploitable_findings.append({
@@ -92,45 +82,21 @@ class Capabilities(LinuxModule):
                 "confidence": "medium" if severity == "medium" else "high"
             })
 
-        analysis_results["exploitable"] = exploitable_found
-        analysis_results["ai_context"] = self._generate_ai_context(
-            f"Identified {len(self.exploitable_findings)} potentially exploitable capabilities. "
-            f"Highest severity: {max([f['severity'] for f in self.exploitable_findings], key=self._severity_to_int) if self.exploitable_findings else 'none'}."
-        )
-        analysis_results["recommendations"] = self._generate_recommendations(self.exploitable_findings)
-        return analysis_results
+        ai_context = self._generate_ai_context(self.exploitable_findings)
+        
+        return {
+            'exploitable': self.exploitable_findings,
+            'ai_context': ai_context
+        }
 
     def recommend(self) -> Dict[str, Any]:
         if not self.exploitable_findings:
-            return {'action': 'monitor', 'reason': 'No immediately exploitable capabilities found.'}
+            return {"action": "None", "reason": "No immediately exploitable capabilities found."}
 
-        # Prioritize high severity findings
-        high_findings = [f for f in self.exploitable_findings if f['severity'] == 'high']
+        recommendations = ["To mitigate risks associated with dangerous Linux capabilities:"]
+        for finding in self.exploitable_findings:
+            recommendations.append(f"- For {finding['file_path']} with capability {finding['capability']}: {finding['exploit']}")
+            recommendations.append(f"  - Consider removing the capability from the binary if it's not strictly necessary (e.g., `sudo setcap -r {finding['file_path']}`).")
+            recommendations.append(f"  - If the capability is required, ensure the binary is properly secured and its execution context is restricted.")
 
-        if high_findings:
-            target_finding = high_findings[0]
-            return {
-                'action': 'exploit',
-                'target': f"Binary {target_finding['file_path']} with {target_finding['capability']}",
-                'technique': target_finding['exploit'],
-                'confidence': 'high',
-                'safe_mode_allowed': False # Exploiting capabilities can be destructive
-            }
-        else:
-            # If no high, but medium exist
-            medium_findings = [f for f in self.exploitable_findings if f['severity'] == 'medium']
-            if medium_findings:
-                target_finding = medium_findings[0]
-                return {
-                    'action': 'investigate',
-                    'target': f"Binary {target_finding['file_path']} with {target_finding['capability']}",
-                    'technique': target_finding['exploit'],
-                    'confidence': 'medium',
-                    'safe_mode_allowed': True # Investigation is safe
-                }
-
-        return {'action': 'monitor', 'reason': 'Low severity capability findings only.'}
-
-
-    def _severity_to_int(self, severity: str) -> int:
-        return {"low": 0, "medium": 1, "high": 2, "critical": 3}.get(severity.lower(), -1)
+        return self._generate_recommendations(recommendations)

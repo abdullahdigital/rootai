@@ -1,4 +1,9 @@
-from modules.linux.base import LinuxModule
+"""
+Credential Hunt Module for RootAI
+Technique #12: Credential harvesting detection
+"""
+
+from modules.linux.base import Module  # FIXED: Use Module not LinuxModule
 from core.executor import Executor
 from utils.logger import Logger
 from core.validator import Validator
@@ -6,7 +11,7 @@ from typing import Dict, Any, List
 import re
 import shlex
 
-class CredentialHunt(LinuxModule):
+class CredentialHunt(Module):  # FIXED: Inherit from Module
     def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
         super().__init__(
             logger=logger,
@@ -14,23 +19,11 @@ class CredentialHunt(LinuxModule):
             validator=validator,
             config=config,
             module_name="CredentialHunt",
-            technique_id=12,
+            technique_id=12,  # FIXED: Use correct technique ID
             description="Detects exposed credentials in common files/locations"
         )
         
-        self.exploitable_findings = []
-        self.findings = []
-        
-        # Your existing paths and patterns...
-        self.credential_paths = [
-            "/home/*/.bash_history",
-            "/home/*/.zsh_history",
-            "/etc/environment",
-            "/etc/profile",
-            "/var/www/html/.env",
-            "/opt/*/config.ini",
-            "/root/.ssh/authorized_keys"
-        ]
+        self.exploitable_findings: List[Dict[str, Any]] = []
         
         # Pre-compile regex patterns for efficiency
         self.patterns = [
@@ -42,10 +35,13 @@ class CredentialHunt(LinuxModule):
         ]
 
     def check(self) -> bool:
+        """Scan for exposed credentials in common files"""
         self.logger.info("[CREDS] 🔍 Scanning for exposed credentials...")
+        self.exploitable_findings = []  # Clear previous findings
+        
         found_any = False
         
-        # Check for world-readable sensitive files
+        # Check for world-readable sensitive files in /home
         cmd = "find /home -name '.*history' -o -name '.env' -o -name 'config*' -type f -perm -o+r 2>/dev/null | head -20"
         result = self.executor.run_command(cmd)
         
@@ -55,14 +51,38 @@ class CredentialHunt(LinuxModule):
                 if self._check_file_credentials(file):
                     found_any = True
         
+        # Check common credential file locations
+        common_paths = [
+            "/home/*/.bash_history",
+            "/home/*/.ssh/",
+            "/etc/environment",
+            "/var/www/html/.env",
+            "/opt/"
+        ]
+        
+        for path in common_paths:
+            cmd = f"find {path} -type f -name '*.env' -o -name '*.conf' -o -name '*.config' 2>/dev/null | head -10"
+            result = self.executor.run_command(cmd)
+            
+            if result.get('stdout'):
+                files = [f.strip() for f in result['stdout'].split('\n') if f.strip()]
+                for file in files:
+                    if self._check_file_credentials(file):
+                        found_any = True
+        
+        if found_any:
+            self.logger.success(f"[CREDS] Found {len(self.exploitable_findings)} credential exposures")
+        else:
+            self.logger.info("[CREDS] No exposed credentials found")
+        
         return found_any
 
     def _check_file_credentials(self, file_path: str) -> bool:
         """Check a single file for credentials"""
         try:
-            # Read file content safely
-            cmd = f"head -100 {shlex.quote(file_path)}"
-            result = self.executor.execute_safe_command(cmd)
+            # Read first 100 lines of file safely
+            cmd = f"head -100 {shlex.quote(file_path)} 2>/dev/null"
+            result = self.executor.run_command(cmd)
             
             if not result.get('stdout'):
                 return False
@@ -70,18 +90,30 @@ class CredentialHunt(LinuxModule):
             content = result['stdout']
             matches = []
             
+            # Search for credential patterns
             for pattern in self.patterns:
-                if pattern.search(content):
-                    matches.append(pattern.pattern[:30] + "...")
+                for match in pattern.finditer(content):
+                    if match.group():
+                        matches.append(match.group()[:50])  # Truncate long matches
             
             if matches:
-                self._log_finding(
-                    type="Exposed Credentials",
-                    description=f"Potential credentials in {file_path}",
-                    file=file_path,
-                    matches=matches,
-                    severity="high"
-                )
+                # Create finding
+                finding = {
+                    "type": "Exposed Credentials",
+                    "description": f"Potential credentials found in {file_path}",
+                    "file": file_path,
+                    "matches": matches[:5],  # Limit to 5 matches
+                    "severity": "high",
+                    "exploit": f"Review {file_path} for usable credentials"
+                }
+                
+                self.exploitable_findings.append(finding)
+                self.logger.warning(f"[CREDS] ⚠️  HIGH: {finding['description']}")
+                
+                # Log sample matches
+                for match in matches[:3]:
+                    self.logger.debug(f"[CREDS]   Found: {match}")
+                
                 return True
                 
         except Exception as e:
@@ -89,32 +121,109 @@ class CredentialHunt(LinuxModule):
         
         return False
 
-    def _log_finding(self, **kwargs):
-        """Simplified logging"""
-        finding = kwargs.copy()
-        self.findings.append(finding)
-        
-        if finding.get('severity') == 'high':
-            self.logger.warning(f"[CREDS] ⚠️  HIGH: {finding['description']}")
-        else:
-            self.logger.info(f"[CREDS] ℹ️  {finding['description']}")
-
     def analyze(self) -> Dict[str, Any]:
-        if not self.findings:
-            return {'exploitable': [], 'ai_context': 'No credentials found'}
-        
-        self.exploitable_findings = [
-            {
-                'type': f['type'],
-                'severity': f['severity'],
-                'description': f['description'],
-                'exploit': f"Check {f.get('file', 'unknown')} for usable credentials",
-                'confidence': 'medium'
+        """Analyze found credentials for exploitation potential"""
+        if not self.exploitable_findings:
+            return {
+                "exploitable": [],
+                "ai_context": "No exposed credentials found",
+                "recommendations": ["Continue enumeration"]
             }
-            for f in self.findings if f['severity'] in ['high', 'critical']
-        ]
+        
+        self.logger.info(f"[CREDS] 🔬 Analyzing {len(self.exploitable_findings)} findings...")
         
         return {
-            'exploitable': self.exploitable_findings,
-            'ai_context': f"Found {len(self.exploitable_findings)} credential exposures"
+            "exploitable": self.exploitable_findings,
+            "ai_context": self._generate_ai_context(),
+            "recommendations": self._generate_recommendations()
+        }
+    
+    def _generate_ai_context(self) -> str:
+        """Generate AI context from findings"""
+        if not self.exploitable_findings:
+            return "No credential exposures detected"
+        
+        context = "CREDENTIAL EXPOSURE ANALYSIS:\n"
+        context += f"Total files with exposed credentials: {len(self.exploitable_findings)}\n\n"
+        
+        for i, finding in enumerate(self.exploitable_findings[:5], 1):  # Show first 5
+            context += f"{i}. {finding['file']}\n"
+            context += f"   Matches: {len(finding['matches'])} potential credentials\n"
+            if finding['matches']:
+                context += f"   Sample: {finding['matches'][0]}\n"
+        
+        return context
+    
+    def _generate_recommendations(self) -> List[str]:
+        """Generate security recommendations"""
+        if not self.exploitable_findings:
+            return ["No credential issues found"]
+        
+        recs = [f"Found {len(self.exploitable_findings)} files with exposed credentials"]
+        
+        # Group by file types/patterns
+        env_files = [f for f in self.exploitable_findings if '.env' in f['file']]
+        ssh_files = [f for f in self.exploitable_findings if '.ssh' in f['file']]
+        config_files = [f for f in self.exploitable_findings if any(x in f['file'] for x in ['.conf', '.config', '.ini'])]
+        
+        if env_files:
+            recs.append(f"  • {len(env_files)} .env files contain credentials")
+        if ssh_files:
+            recs.append(f"  • {len(ssh_files)} SSH-related files need review")
+        if config_files:
+            recs.append(f"  • {len(config_files)} configuration files have exposed secrets")
+        
+        recs.append("  • Remove hardcoded credentials and use secure storage")
+        
+        return recs
+
+    def recommend(self) -> Dict[str, Any]:
+        """Generate exploitation recommendations"""
+        if not self.exploitable_findings:
+            return {
+                "action": "skip",
+                "reason": "No exposed credentials found",
+                "confidence": "low",
+                "safe_mode_allowed": True
+            }
+        
+        # Prioritize findings with AWS keys or tokens
+        critical_files = []
+        high_files = []
+        
+        for finding in self.exploitable_findings:
+            # Check for AWS keys (most valuable)
+            if any('aws' in match.lower() for match in finding['matches']):
+                critical_files.append(finding)
+            elif any('token' in match.lower() or 'secret' in match.lower() for match in finding['matches']):
+                high_files.append(finding)
+        
+        if critical_files:
+            target = critical_files[0]
+            return {
+                "action": "exploit",
+                "target": target['file'],
+                "technique": "Credential reuse",
+                "method": f"Extract and test credentials from {target['file']}",
+                "confidence": "high",
+                "safe_mode_allowed": False  # Credential testing may be sensitive
+            }
+        elif high_files:
+            target = high_files[0]
+            return {
+                "action": "investigate",
+                "target": target['file'],
+                "technique": "Credential analysis",
+                "confidence": "medium",
+                "safe_mode_allowed": True  # Investigation is safe
+            }
+        
+        # Default recommendation
+        target = self.exploitable_findings[0]
+        return {
+            "action": "review",
+            "target": target['file'],
+            "technique": "Manual credential verification",
+            "confidence": "low",
+            "safe_mode_allowed": True
         }
