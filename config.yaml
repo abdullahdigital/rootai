@@ -1,5 +1,5 @@
 safe_mode: true
-verbosity: INFO
+verbosity: DEBUG #we can change to a less verbose level like INFO , WARNING , ERROR , or CRITICAL
 enabled_modules:
   - suid_binaries
   - writable_files

@@ -25,8 +25,10 @@ class AIAgent:
             return
         
         try:
-            # Try Gemini first, fallback to OpenAI format
-            self.model = genai.GenerativeModel('gemini-pro', api_key=api_key)
+            # Initialize Gemini client
+            self.client = genai.Client(api_key=api_key)
+            self.model_name = 'gemini-2.5-flash' # Store model name
+
             self.enabled = True
             self.provider = "gemini"
             self.logger.success("[AI] Gemini AI initialized")
@@ -44,7 +46,7 @@ class AIAgent:
             self.logger.ai_message(f"{Colors.AI}[AI] 🤖 Analyzing findings...{Colors.ENDC}")
             
             prompt = self._construct_analysis_prompt(findings)
-            response = self.model.generate_content(prompt)
+            response = self.client.models.generate_content(model=self.model_name, contents=prompt)
             
             if not response or not response.text:
                 self.logger.warning("[AI] Empty response from AI")

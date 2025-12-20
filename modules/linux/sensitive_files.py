@@ -13,7 +13,7 @@ class SensitiveFiles(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=14,
+            technique_id=technique_id,
             description="Detect sensitive files with insecure permissions"
         )
         self.exploitable_findings: List[Dict[str, Any]] = []

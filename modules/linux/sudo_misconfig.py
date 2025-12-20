@@ -10,8 +10,8 @@ from core.validator import Validator
 from typing import Dict, Any, List
 import re
 
-class SudoMisconfig(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
+class SudoMisconfig(Module):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
         super().__init__(logger, executor, validator, config, module_name, 4,
                         "Check for sudo misconfigurations and GTFOBins abuse")
         

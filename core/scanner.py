@@ -23,6 +23,44 @@ class Scanner:
     def _load_modules(self):
         modules_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "modules", "linux")
         loaded_modules = {}
+
+        TECHNIQUE_IDS = {
+            "credential_hunt": 1,
+            "device_nodes": 2,
+            "pam_modules": 3,
+            "capabilities": 4,
+            "api_keys": 5,
+            "file_descriptors": 6,
+            "gtfo_bins": 7,
+            "filesystem_acls": 8,
+            "docker_socket": 9,
+            "cve_checker": 10,
+            "cron_jobs": 11,
+            "writable_files": 12,
+            "weak_credentials": 13,
+            "user_namespaces": 14,
+            "suid_editors": 15,
+            "sudo_misconfig": 16,
+            "ssh_keys": 17,
+            "sensitive_files": 18,
+            "race_conditions": 19,
+            "package_managers": 20,
+            "nfs_misconfig": 21,
+            "memory_corruption": 22,
+            "ld_preload": 23,
+            "kernel_exploits": 24,
+            "container_runtime": 25,
+            "backup_tools": 26,
+            "sudoedit": 27,
+            "setcap_binaries": 28,
+            "insecure_services": 29,
+            "tty_pty": 30,
+            "root_scripts": 31,
+            "format_string": 32,
+            "suid_shell_wrappers": 33,
+            "path_hijack": 34,
+            "suid_binaries": 35,
+        }
         
         # FIX 1: Load all modules by default if none specified
         enabled_modules = self.config.get('enabled_modules', ["all"])
@@ -38,6 +76,7 @@ class Scanner:
                 
                 # Skip if module not enabled (unless loading all)
                 if not load_all and module_name not in enabled_modules:
+                    self.logger.debug(f"Skipping module {module_name} as it is not enabled.")
                     continue
                 
                 try:
@@ -59,7 +98,8 @@ class Scanner:
                         executor=self.executor,
                         validator=self.validator,
                         config=self.config,
-                        module_name=module_name
+                        module_name=module_name,
+                        technique_id=TECHNIQUE_IDS.get(module_name, 0) # Use specific ID or default to 0
                     )
                     self.logger.debug(f"Loaded module: {module_name}")
                     

@@ -20,7 +20,7 @@ class WritableFiles(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=2,
+            technique_id=technique_id,
             description="Scan for world-writable files and directories"
         )
         

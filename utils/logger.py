@@ -44,7 +44,7 @@ class Logger:
 
 class CustomFormatter(logging.Formatter):
     FORMATS = {
-        logging.DEBUG: "%(message)s",
+        logging.DEBUG: "%(levelname)s: %(message)s",
         logging.INFO: "%(message)s",
         logging.WARNING: "%(message)s",
         logging.ERROR: "%(message)s",

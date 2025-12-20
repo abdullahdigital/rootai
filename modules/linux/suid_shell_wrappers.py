@@ -13,7 +13,7 @@ class SUIDShellWrappers(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=15,
+            technique_id=technique_id,
             description="Detects SUID shell wrappers that can be abused for privilege escalation."
         )
         self.exploitable_findings: List[Dict[str, Any]] = []

@@ -1,4 +1,5 @@
 import subprocess
+import os
 from utils.logger import Logger
 from utils.colors import Colors
 
@@ -38,3 +39,6 @@ class Executor:
             error_msg = f"An unexpected error occurred while running command {command}: {e}"
             self.logger.error(f"{Colors.RED}[ERROR] {error_msg}{Colors.ENDC}")
             return {"stdout": "", "stderr": error_msg, "returncode": 1}
+
+    def is_dir(self, path: str) -> bool:
+        return os.path.isdir(path)

@@ -21,7 +21,7 @@ class SUIDBinaries(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=1,
+            technique_id=technique_id,
             description="Scan for SUID/SGID binaries with known exploitation paths"
         )
         

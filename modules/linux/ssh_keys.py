@@ -13,7 +13,7 @@ class SSHKeys(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=13,
+            technique_id=technique_id,
             description="Detects insecure SSH key configurations and permissions that could lead to privilege escalation."
         )
         self.exploitable_findings: List[Dict[str, Any]] = []

@@ -13,7 +13,7 @@ class Sudoedit(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=1009,
+            technique_id=technique_id,
             description="Detects potential privilege escalation vectors related to sudoedit configurations."
         )
         self.sudoers_paths = ["/etc/sudoers", "/etc/sudoers.d/"]

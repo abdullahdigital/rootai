@@ -12,14 +12,14 @@ import re
 import shlex
 
 class CredentialHunt(Module):  # FIXED: Inherit from Module
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any]):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
-            module_name="CredentialHunt",
-            technique_id=12,  # FIXED: Use correct technique ID
+            module_name=module_name,
+            technique_id=technique_id,
             description="Detects exposed credentials in common files/locations"
         )
         

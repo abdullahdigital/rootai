@@ -12,7 +12,7 @@ class SetcapBinaries(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=9,
+            technique_id=technique_id,
             description="Scan for binaries with Linux capabilities set that can be abused for privilege escalation."
         )
         self.findings: List[Dict[str, Any]] = []

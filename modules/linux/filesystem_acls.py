@@ -13,7 +13,7 @@ class FilesystemACLs(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=1007,
+            technique_id=technique_id,
             description="Detects insecure filesystem ACLs (Access Control Lists) that could lead to privilege escalation."
         )
         self.exploitable_findings: List[Dict[str, Any]] = []

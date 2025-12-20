@@ -13,7 +13,7 @@ class NFSMisconfig(LinuxModule):
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=8, # Continuing from technique_id 7 for capabilities.py
+            technique_id=technique_id, # Continuing from technique_id 7 for capabilities.py
             description="Scan for NFS misconfigurations like no_root_squash that can lead to privilege escalation."
         )
         self.exports_file = "/etc/exports"

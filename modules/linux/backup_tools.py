@@ -7,14 +7,14 @@ from core.validator import Validator
 from typing import Dict, Any, List
 
 class BackupTools(LinuxModule):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
         super().__init__(
             logger=logger,
             executor=executor,
             validator=validator,
             config=config,
             module_name=module_name,
-            technique_id=1007,
+            technique_id=technique_id,
             description="Detects insecure configurations in backup tools and related files."
         )
         self.backup_tool_paths = [

@@ -25,6 +25,9 @@ class Validator:
         # Further checks like os.path.exists can be added if needed, but might require executor
         return True
 
+    def is_safe_path(self, path: str) -> bool:
+        return self.validate_path(path)
+
     def validate_input(self, user_input: str) -> bool:
         # Implement logic to validate user input if any is introduced later
         # For now, a placeholder
