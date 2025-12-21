@@ -157,13 +157,6 @@ class Scanner:
         all_findings = {}
         potential_vectors = []
 
-        # Process sudo -l output for AI
-        if 'sudo_l_output' in enumeration_results and enumeration_results['sudo_l_output']:
-            sudo_findings = self._process_sudo_l_output(enumeration_results['sudo_l_output'])
-            if sudo_findings:
-                potential_vectors.extend(sudo_findings)
-                all_findings['sudo_l_analysis'] = {'exploitable': sudo_findings}
-
         
         for name, module in self.modules.items():
             self.logger.info(f"{Colors.CYAN}[+] Checking {name.replace('_', ' ').title()}...{Colors.ENDC}")
@@ -225,6 +218,7 @@ class Scanner:
 
             # Automated exploitation attempt if safe_mode is false
             if not self.config.get('safe_mode', True):
+                # Priority 1: Use AI's ranked list if available
                 if ai_decision.get('ranked_exploits'):
                     self.logger.critical(f"{Colors.RED}[!!!] Safe Mode is OFF. Attempting automated exploitation based on AI's ranked list.{Colors.ENDC}")
                     exploitation_successful = False
@@ -254,9 +248,31 @@ class Scanner:
                             self.logger.error(f"{Colors.RED}[!] AI recommended an invalid or unloaded module for exploitation: {module_name}{Colors.ENDC}")
                     
                     if not exploitation_successful:
-                        self.logger.warning(f"{Colors.YELLOW}[-] All automated exploitation attempts failed.{Colors.ENDC}")
+                        self.logger.warning(f"{Colors.YELLOW}[-] All automated exploitation attempts from AI's ranked list failed.{Colors.ENDC}")
+                # Priority 2: Fallback to detected exploitable modules (no AI reliance)
+                fallback_exploit_list = [name for name, module in self.modules.items() if all_findings.get(name, {}).get('exploitable') and hasattr(module, 'exploit')]
+                if fallback_exploit_list:
+                    self.logger.critical(f"{Colors.RED}[!!!] Falling back to detected exploitable modules. Attempting sequential exploitation.{Colors.ENDC}")
+                    exploitation_successful = False
+                    for module_name in fallback_exploit_list:
+                        self.logger.critical(f"{Colors.RED}[!!!] Attempting exploit from detected module: {module_name}{Colors.ENDC}")
+                        try:
+                            module_to_exploit = self.modules[module_name]
+                            exploitation_result = module_to_exploit.exploit()
+                            if exploitation_result.get('exploited'):
+                                self.logger.critical(f"{Colors.RED}[!!!] Successfully exploited {module_name}! Details: {exploitation_result.get('details')}{Colors.ENDC}")
+                                self.reporter.add_exploitation_result(module_name, exploitation_result)
+                                exploitation_successful = True
+                                break  # Stop after first successful exploit
+                            else:
+                                self.logger.error(f"{Colors.YELLOW}[-] Automated exploitation for {module_name} failed. Details: {exploitation_result.get('details')}{Colors.ENDC}")
+                        except Exception as e:
+                            self.logger.error(f"{Colors.RED}[!] Error executing automated exploit for {module_name}: {e}{Colors.ENDC}")
+                    
+                    if not exploitation_successful:
+                        self.logger.warning(f"{Colors.YELLOW}[-] All automated exploitation attempts from detected modules failed.{Colors.ENDC}")
                 else:
-                    self.logger.info(f"{Colors.BLUE}[*] Safe Mode is OFF, but no ranked exploits were provided by the AI.{Colors.ENDC}")
+                    self.logger.info(f"{Colors.BLUE}[*] Safe Mode is OFF, but no exploitable modules found for automated attempt.{Colors.ENDC}")
             else:
                 self.logger.info(f"{Colors.BLUE}[*] Safe Mode is ON. Skipping automated exploitation.{Colors.ENDC}")
 
@@ -282,23 +298,3 @@ class Scanner:
             'exploitable_vectors': potential_vectors,
             'ai_analysis': ai_decision
         }
-    
-    def _process_sudo_l_output(self, sudo_l_output: list) -> list:
-        findings = []
-        for line in sudo_l_output:
-            if "NOPASSWD:" in line:
-                import re
-                # Look for NOPASSWD patterns
-                match = re.search(r'NOPASSWD:\s*(?:ALL\s*)?(\S+)', line)
-                if match:
-                    command = match.group(1).strip()
-                    if command != "ALL":  # Skip "ALL" as it's too generic
-                        findings.append({
-                            "type": "Sudo NOPASSWD Misconfiguration",
-                            "description": f"User can run '{command}' as root without a password.",
-                            "severity": "Critical",
-                            "exploit": f"Execute '{command}' to gain root privileges.",
-                            "command": command,
-                            "raw_line": line
-                        })
-        return findings
