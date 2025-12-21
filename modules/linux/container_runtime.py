@@ -64,12 +64,12 @@ class ContainerRuntime(Module):
         if not self.exploitable_findings:
             return {"action": "None", "reason": "No container runtime misconfigurations found."}
         
-        recommendations = ["To mitigate container runtime privilege escalation risks:"]
+        recommendations = []
         for finding in self.exploitable_findings:
             if finding['type'] == "Docker Socket Exposure":
-                recommendations.append(f"- Restrict permissions for {finding['file']} to mode 600 and ensure only root owns it.")
+                recommendations.append(f"Restrict permissions for {finding['file']} to mode 600 and ensure only root owns it.")
             elif finding['type'] == "User in Docker Group":
-                recommendations.append(f"- Remove non-essential users from the 'docker' group to prevent unauthorized socket access.")
+                recommendations.append(f"Remove non-essential users from the 'docker' group to prevent unauthorized socket access.")
         
         return self._generate_recommendations(recommendations)
 

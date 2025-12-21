@@ -58,7 +58,7 @@ class PathHijack(LinuxModule):
     
     def _check_sudo_commands(self) -> None:
         """Check sudo privileges for relative path commands"""
-        result = self.executor.run_command("sudo -l 2>/dev/null", shell=True)
+        result = self.executor.run_command("sudo -l 2>/dev/null", shell=True, sudo=True)
         if result.get('stdout'):
             output = result['stdout']
             # Look for commands without absolute paths
@@ -116,7 +116,7 @@ class PathHijack(LinuxModule):
             self.logger.critical(f"[PATH] 🚨 CRITICAL: Sudo command '{command}' vulnerable to PATH hijacking")
         
         return {
-            'exploitable': exploitable,
+            'exploitable_findings': exploitable,
             'writable_dirs_count': len(self.writable_dirs),
             'sudo_commands': self.sudo_commands,
             'ai_context': self._generate_ai_context(exploitable)

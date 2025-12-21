@@ -132,13 +132,16 @@ class CredentialHunt(Module):  # FIXED: Inherit from Module
         
         self.logger.info(f"[CREDS] 🔬 Analyzing {len(self.exploitable_findings)} findings...")
         
+        summary = f"Identified {len(self.exploitable_findings)} credential exposures. Highest severity: {max([f['severity'] for f in self.exploitable_findings], key=self._severity_to_int) if self.exploitable_findings else 'none'}."
+        
+        # FIXED: Proper indentation for return statement
         return {
             "exploitable": self.exploitable_findings,
-            "ai_context": self._generate_ai_context(),
+            "ai_context": self._generate_ai_context(summary),
             "recommendations": self._generate_recommendations()
         }
     
-    def _generate_ai_context(self) -> str:
+    def _generate_ai_context(self, summary: str) -> str:
         """Generate AI context from findings"""
         if not self.exploitable_findings:
             return "No credential exposures detected"

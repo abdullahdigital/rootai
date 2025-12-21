@@ -161,25 +161,16 @@ class Scanner:
         for name, module in self.modules.items():
             self.logger.info(f"{Colors.CYAN}[+] Checking {name.replace('_', ' ').title()}...{Colors.ENDC}")
             
-            # FIX 4: Call check() first, then analyze()
             try:
-                # Run the check
-                has_findings = module.check()
-                
-                if has_findings:
-                    # Analyze findings
-                    module_results = module.analyze()
-                    all_findings[name] = module_results
-                    
-                    # FIX 5: Use correct key name "exploitable" not "potential_vectors"
-                    if module_results.get("exploitable"):
-                        self.logger.info(f"{Colors.GREEN}[!] Found exploitable {name.replace('_', ' ').title()} vectors{Colors.ENDC}")
-                        potential_vectors.extend(module_results["exploitable"])
+                module_full_results = module.run()
+                all_findings[name] = module_full_results
 
-                    else:
-                        self.logger.info(f"{Colors.YELLOW}[-] No exploitable {name.replace('_', ' ').title()} vectors found{Colors.ENDC}")
+                exploitable_findings = module_full_results.get("exploitable_findings", [])
+                if exploitable_findings:
+                    self.logger.info(f"{Colors.GREEN}[!] Found exploitable {name.replace('_', ' ').title()} vectors{Colors.ENDC}")
+                    potential_vectors.extend(exploitable_findings)
                 else:
-                    self.logger.info(f"{Colors.YELLOW}[-] No {name.replace('_', ' ').title()} findings{Colors.ENDC}")
+                    self.logger.info(f"{Colors.YELLOW}[-] No exploitable {name.replace('_', ' ').title()} vectors found{Colors.ENDC}")
                     
             except AttributeError as e:
                 self.logger.error(f"{Colors.RED}[!] Module {name} missing required methods: {e}{Colors.ENDC}")

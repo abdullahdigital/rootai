@@ -100,10 +100,11 @@ class SUIDBinaries(LinuxModule):
                 self.exploitable.append(analysis)
                 self._log_finding(binary, analysis)
         
+        summary = f"Found {len(self.exploitable)} potentially exploitable SUID binaries. Highest severity: {max([f['severity'] for f in self.exploitable], key=self._severity_to_int) if self.exploitable else 'none'}."
         return {
-            'exploitable': self.exploitable,
+            'exploitable_findings': self.exploitable,
             'total_found': len(self.suid_found),
-            'ai_context': self._generate_ai_context(),
+            'ai_context': self._generate_ai_context(summary),
             'recommendations': self._generate_recommendations()
         }
     
@@ -173,7 +174,7 @@ class SUIDBinaries(LinuxModule):
                 f"       Requires manual investigation"
             )
     
-    def _generate_ai_context(self) -> str:
+    def _generate_ai_context(self, summary: str) -> str:
         """Generate context for AI analysis"""
         context = "SUID BINARIES ANALYSIS CONTEXT:\n"
         context += f"Total SUID binaries found: {len(self.suid_found)}\n"
@@ -188,7 +189,16 @@ class SUIDBinaries(LinuxModule):
             context += "No immediately exploitable SUID binaries found.\n"
         
         return context
-    
+
+    def exploit(self) -> Dict[str, Any]:
+        """Placeholder for SUID binaries exploitation.
+        Automated exploitation for SUID binaries is complex and highly context-dependent.
+        This method serves as a placeholder to indicate where such functionality would be integrated.
+        """
+        self.logger.info("[SUID] Automated exploitation for SUID binaries is not yet implemented.")
+        self.logger.info("[SUID] Please refer to the recommendations for manual exploitation steps.")
+        return {'exploited': False, 'details': 'Automated exploitation not implemented for SUID binaries.'}
+
     def _generate_recommendations(self) -> List[str]:
         """Generate security recommendations"""
         recs = []

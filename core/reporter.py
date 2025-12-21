@@ -22,13 +22,13 @@ class Reporter:
         self.ai_decision = ai_decision
         self.potential_vectors = []
         for module_name, findings in all_findings.items():
-            if findings and findings.get("exploitable"):
-                for vector in findings["exploitable"]:
+            if findings and findings.get("exploitable_findings"):
+                for vector in findings["exploitable_findings"]:
                     self.potential_vectors.append({
                         "name": module_name,
-                        "check_results": findings.get("ai_context", "No specific check results available."),
-                        "analysis": findings.get("ai_context", "No specific analysis available."),
-                        "recommendation": findings.get("recommendations", ["No specific recommendations available."])
+                        "check_results": findings.get("analysis", {}).get("ai_context", "No specific check results available."),
+                        "analysis": findings.get("analysis", {}).get("ai_context", "No specific analysis available."),
+                        "recommendation": "\n".join(findings.get("recommendation", ["No specific recommendations available."]))
                     })
         self.logger.info(f"\n{Colors.BLUE}========================================{Colors.ENDC}")
         self.logger.info(f"{Colors.BLUE}        RootAI Scan Report{Colors.ENDC}")

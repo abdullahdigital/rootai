@@ -107,7 +107,7 @@ class RootScripts(LinuxModule):
                 self.logger.warning(f"[ROOT-SCRIPTS] ⚠️  HIGH: {script}")
         
         return {
-            'exploitable': exploitable,
+            'exploitable_findings': exploitable,
             'total_found': len(exploitable),
             'ai_context': self._generate_ai_context(exploitable)
         }
@@ -174,7 +174,7 @@ class RootScripts(LinuxModule):
         
         # Re-analyze to get current findings
         analysis = self.analyze()
-        exploitable = analysis.get('exploitable', [])
+        exploitable = analysis.get('exploitable_findings', [])
         
         if not exploitable:
             return {

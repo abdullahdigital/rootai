@@ -35,7 +35,7 @@ class SudoMisconfig(LinuxModule):  # Inherit from LinuxModule
         
         # FIXED: Use list format for commands (more reliable)
         cmd = ["sudo", "-l"]
-        result = self.executor.run_command(cmd)
+        result = self.executor.run_command(cmd, sudo=True)
         
         # FIXED: Check returncode properly
         if result.get('returncode', 1) != 0:
@@ -125,8 +125,9 @@ class SudoMisconfig(LinuxModule):  # Inherit from LinuxModule
                     exploitable.append(finding)
                     self.logger.critical(f"[SUDO] 🚨 CRITICAL: NOPASSWD: {cmd} - Root access via shell escape")
         
+        self.exploitable_findings = exploitable
         return {
-            'exploitable': exploitable,
+            'exploitable_findings': self.exploitable_findings,
             'entries_count': len(self.sudo_entries),
             'ai_context': self._generate_ai_context(exploitable, raw_output)
         }
@@ -404,8 +405,8 @@ class SudoMisconfig(LinuxModule):  # Inherit from LinuxModule
                             'output': result.get('stdout', '')
                         })
                         return {'exploited': True, 'details': exploitation_results}
-    
-    return {
-        'exploited': any(r.get('success', False) for r in exploitation_results),
-        'details': exploitation_results
-    }
+        
+        return {
+            'exploited': any(r.get('success', False) for r in exploitation_results),
+            'details': exploitation_results
+        }

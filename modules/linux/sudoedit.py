@@ -113,20 +113,9 @@ class Sudoedit(LinuxModule):
 
     def recommend(self) -> Dict[str, Any]:
         if not self.exploitable_findings:
-            return self._generate_recommendations([])
-
-        recommendations = []
-        for finding in self.exploitable_findings:
-            if finding['type'] == "Sudoedit Binary Found":
-                recommendations.append(f"Review the sudoedit binary at {finding['file']} and ensure its permissions are correctly configured. Limit its use to authorized users and specific files.")
-            elif finding['type'] == "Sudoedit with NOPASSWD":
-                recommendations.append(f"Remove NOPASSWD for sudoedit entries in {finding['file']} (matched line: {finding['matched_line']}). Require a password for all sudoedit operations to prevent unauthorized file modifications.")
-            elif finding['type'] == "Sudoedit on Sensitive File":
-                recommendations.append(f"Restrict sudoedit access to sensitive file {finding['sensitive_file']} in {finding['file']} (matched line: {finding['matched_line']}). Only allow editing of non-sensitive files.")
-            elif finding['type'] == "Sudoedit on ALL Files/Directories":
-                recommendations.append(f"Restrict sudoedit access from ALL files/directories in {finding['file']} (matched line: {finding['matched_line']}). Define specific files or directories that can be edited.")
+            return {"action": "None", "reason": "No sudoedit related vulnerabilities found."}
         
-        return self._generate_recommendations(recommendations)
+        return {"action": "Review and Mitigate", "reason": self._generate_recommendations(self.exploitable_findings)}
 
     def exploit(self) -> Dict[str, Any]:
         """Attempt to exploit identified sudoedit vulnerabilities"""

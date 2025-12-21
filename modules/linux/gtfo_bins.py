@@ -46,7 +46,8 @@ class GTFOBins(Module):
 
     def analyze(self) -> Dict[str, Any]:
         if not self.results.get("potential_vectors"):
-            return {'exploitable': []}
+            self.exploitable_findings = []
+            return {'exploitable_findings': []}
         
         exploitable_findings = []
         for vector in self.results["potential_vectors"]:
@@ -56,27 +57,35 @@ class GTFOBins(Module):
                 'severity': vector['severity'],
                 'file': vector['file']
             })
-        
+        self.exploitable_findings = exploitable_findings
         return {
-            'exploitable': exploitable_findings,
-            'ai_context': f"Found {len(exploitable_findings)} potential GTFOBins privilege escalation vectors."
+            'exploitable_findings': self.exploitable_findings,
+            'ai_context': f"Found {len(self.exploitable_findings)} potential GTFOBins privilege escalation vectors."
         }
 
-    def recommend(self, findings: Dict[str, Any]) -> str:
+    def recommend(self) -> Dict[str, Any]:
         """
         Provide recommendations for mitigating risks found by this module.
         """
-        if not findings or not findings.get("exploitable"):
-            return "No specific recommendations. No GTFOBins found or no immediate exploitation vectors identified."
+        if not self.exploitable_findings:
+            return {
+                'action': 'monitor',
+                'reason': 'No specific recommendations. No GTFOBins found or no immediate exploitation vectors identified.',
+                'safe_mode_allowed': True
+            }
 
         recommendations = ["To mitigate risks associated with GTFOBins:"]
-        for finding in findings["exploitable"]:
+        for finding in self.exploitable_findings:
             recommendations.append(f"- The binary '{finding['file']}' is a known GTFOBin. Review its permissions and ensure it is not executable by unprivileged users if not strictly necessary. Consult GTFOBins.github.io for specific mitigation strategies for '{finding['file']}'.")
         
         recommendations.append("- Regularly audit binaries on the system against the GTFOBins list.")
         recommendations.append("- Implement AppArmor or SELinux policies to restrict the capabilities of potentially abusable binaries.")
         
-        return "\n".join(recommendations)
+        return {
+            'action': 'manual',
+            'reason': "\n".join(recommendations),
+            'safe_mode_allowed': True
+        }
 
     def exploit(self) -> Dict[str, Any]:
         self.logger.info("Attempting to exploit GTFOBins...")
