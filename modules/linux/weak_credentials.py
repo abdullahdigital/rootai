@@ -106,3 +106,25 @@ class WeakCredentials(LinuxModule):
 
     def _severity_to_int(self, severity: str) -> int:
         return {"low": 0, "medium": 1, "high": 2, "critical": 3}.get(severity.lower(), -1)
+
+    def exploit(self) -> Dict[str, Any]:
+        self.logger.info("Attempting to exploit weak credentials...")
+        if not self.exploitable_findings:
+            return {"success": False, "message": "No exploitable weak credentials found."}
+
+        # Placeholder for actual exploitation logic
+        # In a real scenario, this would involve attempting to log in with found credentials
+        # or using them in other services.
+        first_finding = self.exploitable_findings[0]
+        self.logger.info(f"Attempting to use first weak credential finding: {first_finding['description']}")
+
+        # Simulate an exploit attempt
+        # For example, if it's an insecure /etc/shadow, we might try to read it
+        # If it's a weak password in a config file, we might try to use it for SSH/FTP etc.
+        
+        # For now, we'll just report on the finding and suggest manual steps.
+        return {
+            "success": False,
+            "message": f"Manual exploitation required for: {first_finding['description']}. Consider using tools like hydra or trying to log in directly.",
+            "finding": first_finding
+        }

@@ -105,8 +105,7 @@ class Sudoedit(LinuxModule):
         analysis_results = {
             "exploitable": True,
             "ai_context": self._generate_ai_context(
-                f"Identified {len(self.exploitable_findings)} potentially exploitable sudoedit vulnerabilities. "
-                f"Highest severity: {max([f['severity'] for f in self.exploitable_findings], key=self._severity_to_int) if self.exploitable_findings else 'none'}."
+                f"Identified {len(self.exploitable_findings)} potentially exploitable sudoedit vulnerabilities. Highest severity: {max([f['severity'] for f in self.exploitable_findings], key=self._severity_to_int) if self.exploitable_findings else 'none'}."
             ),
             "recommendations": self._generate_recommendations(self.exploitable_findings)
         }
@@ -128,3 +127,38 @@ class Sudoedit(LinuxModule):
                 recommendations.append(f"Restrict sudoedit access from ALL files/directories in {finding['file']} (matched line: {finding['matched_line']}). Define specific files or directories that can be edited.")
         
         return self._generate_recommendations(recommendations)
+
+    def exploit(self) -> Dict[str, Any]:
+        """Attempt to exploit identified sudoedit vulnerabilities"""
+        self.logger.info("[Sudoedit] Attempting to exploit sudoedit vulnerabilities...")
+        exploitation_results = []
+
+        if not self.exploitable_findings:
+            self.logger.info("[Sudoedit] No exploitable findings to attempt exploitation.")
+            return {'exploited': False, 'details': []}
+
+        for finding in self.exploitable_findings:
+            if finding['type'] == "Sudoedit with NOPASSWD":
+                self.logger.critical(f"[Sudoedit] Exploiting NOPASSWD sudoedit for file: {finding['file']}")
+                # Attempt to edit the file to gain root
+                # This is a placeholder. Actual exploitation would depend on the file and context.
+                # For example, if it's /etc/shadow, we could add a new root user.
+                # If it's a script, we could inject a reverse shell.
+                exploitation_results.append({
+                    'type': finding['type'],
+                    'description': finding['description'],
+                    'success': False, # Assume failure for now, as actual exploit is complex
+                    'output': "Automated exploitation of sudoedit with NOPASSWD is highly context-dependent and requires specific payload generation. Manual intervention is likely required.",
+                    'manual_command': f"sudoedit {finding['file']} and inject malicious content (e.g., add root user to /etc/shadow, inject reverse shell into script)."
+                })
+            elif finding['type'] == "Sudoedit on Sensitive File" or finding['type'] == "Sudoedit on ALL Files/Directories":
+                self.logger.warning(f"[Sudoedit] No automated exploit for '{finding['type']}'. Manual intervention required for file: {finding.get('file', 'N/A')}")
+                exploitation_results.append({
+                    'type': finding['type'],
+                    'description': finding['description'],
+                    'success': False,
+                    'output': "Automated exploitation is complex and context-dependent. Manual intervention required.",
+                    'manual_command': f"Carefully review {finding.get('file', 'N/A')} and attempt to modify it via sudoedit to gain privilege escalation."
+                })
+
+        return {'exploited': False, 'details': exploitation_results}

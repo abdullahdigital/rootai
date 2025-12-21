@@ -147,7 +147,7 @@ class CVEChecker(Module):
         for vuln in self.found_vulnerable:
             finding = {
                 'type': "Known Software Vulnerability",
-                'description': f"Package {vuln['package']} version {vuln['version']} is potentially vulnerable.",
+                'description': f"{vuln['package']} v{vuln['version']} is potentially vulnerable.",
                 'severity': vuln['severity'],
                 'package': vuln['package'],
                 'version': vuln['version']
@@ -157,8 +157,7 @@ class CVEChecker(Module):
         analysis_results = {
             "exploitable": True,
             "ai_context": self._generate_ai_context(
-                f"Identified {len(self.exploitable_findings)} potentially vulnerable packages. "
-                f"Highest severity: {max([f['severity'] for f in self.exploitable_findings], key=self._severity_to_int) if self.exploitable_findings else 'none'}."
+                f"Identified {len(self.exploitable_findings)} potentially vulnerable packages. Highest severity: {max([f['severity'] for f in self.exploitable_findings], key=self._severity_to_int) if self.exploitable_findings else 'none'}."
             ),
             "recommendations": self._generate_recommendations(self.exploitable_findings)
         }
@@ -170,3 +169,28 @@ class CVEChecker(Module):
             return {"action": "None", "reason": "No exploitable CVEs found.", "recommendations": []}
 
         return self._generate_recommendations(self.exploitable_findings)
+
+    def exploit(self) -> Dict[str, Any]:
+        """Attempt to exploit identified CVEs"""
+        self.logger.info("[CVE] Attempting to exploit identified CVEs...")
+        exploitation_results = []
+
+        if not self.exploitable_findings:
+            self.logger.info("[CVE] No exploitable findings to attempt exploitation.")
+            return {'exploited': False, 'details': []}
+
+        # Placeholder for actual exploitation logic
+        # In a real scenario, this would involve specific commands/scripts
+        # for each identified CVE and package version.
+        for finding in self.exploitable_findings:
+            self.logger.warning(f"[CVE] No automated exploit available for {finding['package']} v{finding['version']}. Manual intervention required.")
+            exploitation_results.append({
+                'type': finding['type'],
+                'package': finding['package'],
+                'version': finding['version'],
+                'success': False,
+                'output': "No automated exploit available.",
+                'manual_command': "Refer to CVE details for manual exploitation steps."
+            })
+
+        return {'exploited': False, 'details': exploitation_results}
