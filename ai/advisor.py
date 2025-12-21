@@ -96,6 +96,7 @@ class AIAgent:
                     modules_data.append(f"  Description: {item.get('description', 'No description')}")
                     if item.get('exploit'):
                         modules_data.append(f"  Potential Exploit: {item.get('exploit')}")
+                        modules_data.append(f"  Manual Exploitation Steps: {item.get('manual_exploit_steps', 'Not provided, please generate based on potential exploit.')}")
 
         # Build prompt
         prompt = f"""You are a cybersecurity expert analyzing privilege escalation findings.
@@ -115,13 +116,18 @@ TASK:
    - Safety (avoid destructive actions)
    - Success probability
    - Speed of execution
-4. Provide ONE top recommendation to try first.
-5. Explain WHY it's the best choice.
+4. Provide a RANKED LIST of all potential exploits, ordered by safety, success probability, and speed of execution. For each exploit, include the module name and specific details.
+5. Explain WHY each exploit is ranked as it is.
 6. Suggest next steps.
+7. For each exploitable finding, if a 'Potential Exploit' is mentioned, provide clear and actionable manual exploitation steps. If 'Manual Exploitation Steps' are already provided, use them; otherwise, generate them based on the 'Potential Exploit'.
 
 RESPONSE FORMAT:
 Summary: [Brief 2-3 sentence summary]
-Top Recommendation: [One specific action to try]
+Ranked Exploits:
+- [Module Name]: [Exploit Details] (Reasoning: [Why this exploit is good])
+- [Module Name]: [Exploit Details] (Reasoning: [Why this exploit is good])
+...
+Top Recommendation: [One specific action to try from the ranked list]
 Reasoning: [Why this is the best choice]
 Next Steps: [2-3 other things to check]
 
@@ -147,6 +153,28 @@ IMPORTANT: Only suggest safe, non-destructive actions suitable for a lab."""
             
             if line.lower().startswith('summary:'):
                 result['summary'] = line[8:].strip()
+            elif line.lower().startswith('ranked exploits:'):
+                ranked_exploits = []
+                for next_line in lines[i+1:]:
+                    if next_line.strip().startswith('-'):
+                        # Expected format: - [Module Name]: [Exploit Details] (Reasoning: [Why this exploit is good])
+                        match = re.match(r'- \[(.*?)\]: (.*?) \(Reasoning: (.*?)\)', next_line.strip())
+                        if match:
+                            ranked_exploits.append({
+                                'module': match.group(1),
+                                'details': match.group(2),
+                                'reasoning': match.group(3)
+                            })
+                        else:
+                            # Fallback for less structured output
+                            parts = next_line.strip()[1:].strip().split(':', 1)
+                            if len(parts) == 2:
+                                ranked_exploits.append({'module': parts[0].strip(), 'details': parts[1].strip(), 'reasoning': 'N/A'})
+                            else:
+                                ranked_exploits.append({'module': 'unknown', 'details': next_line.strip()[1:].strip(), 'reasoning': 'N/A'})
+                    else:
+                        break # Stop if no longer a ranked exploit line
+                result['ranked_exploits'] = ranked_exploits
             elif line.lower().startswith('top recommendation:'):
                 result['top_recommendation'] = line[19:].strip()
             elif line.lower().startswith('reasoning:'):
@@ -160,6 +188,7 @@ IMPORTANT: Only suggest safe, non-destructive actions suitable for a lab."""
                                             next_line.strip()[0].isdigit()):
                         next_steps.append(next_line.strip())
                 result['next_steps'] = next_steps[:3]  # Limit to 3
+
         
         return result
     

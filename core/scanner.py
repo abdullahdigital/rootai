@@ -182,6 +182,7 @@ class Scanner:
                     if module_results.get("exploitable"):
                         self.logger.info(f"{Colors.GREEN}[!] Found exploitable {name.replace('_', ' ').title()} vectors{Colors.ENDC}")
                         potential_vectors.extend(module_results["exploitable"])
+
                     else:
                         self.logger.info(f"{Colors.YELLOW}[-] No exploitable {name.replace('_', ' ').title()} vectors found{Colors.ENDC}")
                 else:
@@ -221,6 +222,44 @@ class Scanner:
                 self.logger.info(f"{Colors.MAGENTA}[AI] Next Steps:{Colors.ENDC}")
                 for step in ai_decision['next_steps']:
                     self.logger.info(f"{Colors.MAGENTA}    • {step}{Colors.ENDC}")
+
+            # Automated exploitation attempt if safe_mode is false
+            if not self.config.get('safe_mode', True):
+                if ai_decision.get('ranked_exploits'):
+                    self.logger.critical(f"{Colors.RED}[!!!] Safe Mode is OFF. Attempting automated exploitation based on AI's ranked list.{Colors.ENDC}")
+                    exploitation_successful = False
+                    for exploit_entry in ai_decision['ranked_exploits']:
+                        module_name = exploit_entry.get('module')
+                        exploit_details = exploit_entry.get('details')
+                        exploit_reasoning = exploit_entry.get('reasoning', 'N/A')
+
+                        if module_name and module_name in self.modules:
+                            self.logger.critical(f"{Colors.RED}[!!!] Attempting exploit from {module_name} (Reasoning: {exploit_reasoning}) with details: {exploit_details}{Colors.ENDC}")
+                            try:
+                                module_to_exploit = self.modules[module_name]
+                                if hasattr(module_to_exploit, 'exploit'):
+                                    exploitation_result = module_to_exploit.exploit(exploit_details=exploit_details) # Pass details if needed
+                                    if exploitation_result.get('exploited'):
+                                        self.logger.critical(f"{Colors.RED}[!!!] Successfully exploited {module_name}! Details: {exploitation_result.get('details')}{Colors.ENDC}")
+                                        self.reporter.add_exploitation_result(module_name, exploitation_result)
+                                        exploitation_successful = True
+                                        break  # Stop after first successful exploit
+                                    else:
+                                        self.logger.error(f"{Colors.YELLOW}[-] Automated exploitation for {module_name} failed. Details: {exploitation_result.get('details')}{Colors.ENDC}")
+                                else:
+                                    self.logger.error(f"{Colors.RED}[!] Chosen module {module_name} does not have an exploit() method.{Colors.ENDC}")
+                            except Exception as e:
+                                self.logger.error(f"{Colors.RED}[!] Error executing automated exploit for {module_name}: {e}{Colors.ENDC}")
+                        else:
+                            self.logger.error(f"{Colors.RED}[!] AI recommended an invalid or unloaded module for exploitation: {module_name}{Colors.ENDC}")
+                    
+                    if not exploitation_successful:
+                        self.logger.warning(f"{Colors.YELLOW}[-] All automated exploitation attempts failed.{Colors.ENDC}")
+                else:
+                    self.logger.info(f"{Colors.BLUE}[*] Safe Mode is OFF, but no ranked exploits were provided by the AI.{Colors.ENDC}")
+            else:
+                self.logger.info(f"{Colors.BLUE}[*] Safe Mode is ON. Skipping automated exploitation.{Colors.ENDC}")
+
         else:
             self.logger.info(f"{Colors.BLUE}[*] No exploitable vectors found. Skipping AI analysis.{Colors.ENDC}")
             # Still generate a basic report
