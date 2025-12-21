@@ -1,4 +1,5 @@
 import os
+import re
 import google.genai as genai
 from dotenv import load_dotenv
 from utils.logger import Logger
@@ -157,13 +158,13 @@ IMPORTANT: Only suggest safe, non-destructive actions suitable for a lab."""
                 ranked_exploits = []
                 for next_line in lines[i+1:]:
                     if next_line.strip().startswith('-'):
-                        # Expected format: - [Module Name]: [Exploit Details] (Reasoning: [Why this exploit is good])
-                        match = re.match(r'- \[(.*?)\]: (.*?) \(Reasoning: (.*?)\)', next_line.strip())
+                        # Expected format: - [Module Name]: [Exploit Details]
+                        match = re.match(r'- \[(.*?)\]: (.*?)', next_line.strip())
                         if match:
                             ranked_exploits.append({
                                 'module': match.group(1),
                                 'details': match.group(2),
-                                'reasoning': match.group(3)
+                                'reasoning': 'N/A' # Reasoning is no longer explicitly parsed from this format
                             })
                         else:
                             # Fallback for less structured output

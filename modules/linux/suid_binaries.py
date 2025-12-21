@@ -3,7 +3,7 @@ SUID/SGID Binaries Module for RootAI
 Technique #1: Exploitable setuid/setgid programs
 """
 
-from modules.base import LinuxModule
+from modules.linux.base import LinuxModule
 from utils.logger import Logger
 from core.executor import Executor
 from core.validator import Validator
