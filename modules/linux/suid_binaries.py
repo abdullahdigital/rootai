@@ -14,7 +14,7 @@ import os
 class SUIDBinaries(LinuxModule):
     """SUID/SGID binaries privilege escalation detection and analysis"""
     
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
         super().__init__(
             logger=logger,
             executor=executor,

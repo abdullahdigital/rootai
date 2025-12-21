@@ -3,7 +3,7 @@ CVE Checker Module for RootAI
 Technique #18: Known software vulnerabilities detection
 """
 
-from modules.linux.base import LinuxModule
+from modules.linux.base import Module
 from core.executor import Executor
 from utils.logger import Logger
 from core.validator import Validator

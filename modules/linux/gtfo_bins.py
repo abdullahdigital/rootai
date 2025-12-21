@@ -5,7 +5,7 @@ from core.validator import Validator
 from typing import Dict, Any
 
 class GTFOBins(Module):
-    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str):
+    def __init__(self, logger: Logger, executor: Executor, validator: Validator, config: Dict[str, Any], module_name: str, technique_id: int):
         super().__init__(logger, executor, validator, config, module_name, technique_id, "Detects binaries that can be abused for privilege escalation using GTFOBins techniques.")
         # A list of common binaries found in GTFOBins that can be abused for privilege escalation
         self.gtfobins_list = [

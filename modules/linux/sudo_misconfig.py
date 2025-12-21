@@ -3,7 +3,7 @@ Sudo Misconfiguration Module for RootAI
 Technique #4: Sudo privileges abuse
 """
 
-from modules.linux.base import LinuxModule
+from modules.linux.base import Module
 from utils.logger import Logger
 from core.executor import Executor
 from core.validator import Validator
