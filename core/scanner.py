@@ -156,6 +156,14 @@ class Scanner:
         # FIX 3: Use correct module interface (check() and analyze())
         all_findings = {}
         potential_vectors = []
+
+        # Process sudo -l output for AI
+        if 'sudo_l_output' in enumeration_results and enumeration_results['sudo_l_output']:
+            sudo_findings = self._process_sudo_l_output(enumeration_results['sudo_l_output'])
+            if sudo_findings:
+                potential_vectors.extend(sudo_findings)
+                all_findings['sudo_l_analysis'] = {'exploitable': sudo_findings}
+
         
         for name, module in self.modules.items():
             self.logger.info(f"{Colors.CYAN}[+] Checking {name.replace('_', ' ').title()}...{Colors.ENDC}")
@@ -235,3 +243,23 @@ class Scanner:
             'exploitable_vectors': potential_vectors,
             'ai_analysis': ai_decision
         }
+    
+    def _process_sudo_l_output(self, sudo_l_output: list) -> list:
+        findings = []
+        for line in sudo_l_output:
+            if "NOPASSWD:" in line:
+                import re
+                # Look for NOPASSWD patterns
+                match = re.search(r'NOPASSWD:\s*(?:ALL\s*)?(\S+)', line)
+                if match:
+                    command = match.group(1).strip()
+                    if command != "ALL":  # Skip "ALL" as it's too generic
+                        findings.append({
+                            "type": "Sudo NOPASSWD Misconfiguration",
+                            "description": f"User can run '{command}' as root without a password.",
+                            "severity": "Critical",
+                            "exploit": f"Execute '{command}' to gain root privileges.",
+                            "command": command,
+                            "raw_line": line
+                        })
+        return findings

@@ -16,7 +16,7 @@ class CronJobs(LinuxModule):
             technique_id=technique_id,
             description="Scan for misconfigured or exploitable cron jobs (system-wide and user-specific) that can lead to privilege escalation."
         )
-        # self.findings: List[Dict[str, Any]] = [] # Removed, use self.exploitable_findings
+        self.exploitable_findings: List[Dict[str, Any]] = []
         self.cron_dirs = [
             "/etc/cron.d",
             "/etc/cron.hourly",

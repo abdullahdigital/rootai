@@ -73,7 +73,22 @@ class AIAgent:
         
         # Extract module findings
         modules_data = []
-        for module_name, data in findings.items():
+        system_info_data = []
+
+        # Separate system_info from module_findings
+        system_info = findings.get('system_info', {})
+        module_findings = findings.get('module_findings', {})
+
+        # Add system info to prompt context
+        if system_info:
+            system_info_data.append("SYSTEM INFORMATION:")
+            for key, value in system_info.items():
+                if isinstance(value, list):
+                    system_info_data.append(f"- {key.replace('_', ' ').title()}:\n  {chr(10).join([f'    {line}' for line in value])}")
+                else:
+                    system_info_data.append(f"- {key.replace('_', ' ').title()}: {value}")
+
+        for module_name, data in module_findings.items():
             if isinstance(data, dict) and data.get('exploitable'):
                 modules_data.append(f"## {module_name}:")
                 for item in data['exploitable']:
@@ -81,25 +96,28 @@ class AIAgent:
                     modules_data.append(f"  Description: {item.get('description', 'No description')}")
                     if item.get('exploit'):
                         modules_data.append(f"  Potential Exploit: {item.get('exploit')}")
-        
+
         # Build prompt
         prompt = f"""You are a cybersecurity expert analyzing privilege escalation findings.
 
 CONTEXT:
 This is a controlled lab environment for educational purposes. The goal is to identify the safest and most promising privilege escalation paths.
 
+{chr(10).join(system_info_data)}
+
 FINDINGS:
 {chr(10).join(modules_data) if modules_data else "No exploitable findings yet."}
 
 TASK:
-1. Analyze these findings for a Linux system
-2. Prioritize them by:
+1. Analyze these findings for a Linux system.
+2. **CRITICALLY IMPORTANT**: Prioritize findings that offer a direct path to root, such as 'sudo NOPASSWD' entries or writable root scripts, as these are often the fastest and most reliable exploitation vectors.
+3. Prioritize them by:
    - Safety (avoid destructive actions)
    - Success probability
    - Speed of execution
-3. Provide ONE top recommendation to try first
-4. Explain WHY it's the best choice
-5. Suggest next steps
+4. Provide ONE top recommendation to try first.
+5. Explain WHY it's the best choice.
+6. Suggest next steps.
 
 RESPONSE FORMAT:
 Summary: [Brief 2-3 sentence summary]
@@ -108,7 +126,7 @@ Reasoning: [Why this is the best choice]
 Next Steps: [2-3 other things to check]
 
 IMPORTANT: Only suggest safe, non-destructive actions suitable for a lab."""
-        
+
         return prompt
     
     def _parse_response(self, ai_text: str) -> Dict[str, Any]:

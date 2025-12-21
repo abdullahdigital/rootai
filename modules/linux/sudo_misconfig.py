@@ -29,7 +29,7 @@ class SudoMisconfig(Module):
         cmd = "sudo -ll 2>/dev/null || sudo -l 2>/dev/null"
         result = self.executor.run_command(cmd)
         
-        if not result.get('success') or "not allowed to run sudo" in result.get('stderr', ''):
+        if result.get('returncode') != 0 or "not allowed to run sudo" in result.get('stderr', ''):
             self.logger.info("[SUDO] No sudo access or password required")
             return False
             
