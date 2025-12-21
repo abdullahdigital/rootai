@@ -67,7 +67,7 @@ class WeakCredentials(LinuxModule):
                         # Grep for weak credential patterns
                         for pattern in self.weak_credential_patterns:
                             grep_command = f"grep -i -E '{pattern}' {file_path} 2>/dev/null"
-                            grep_output = self.executor.run_command(grep_command)
+                            grep_output = self.executor.run_command(grep_command, shell=True)
 
                             if grep_output.get("stdout"):
                                 self.exploitable_findings.append({

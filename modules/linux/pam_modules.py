@@ -48,7 +48,7 @@ class PAMModules(LinuxModule):
                                 self.logger.critical(f"World-writable PAM file: {pam_file}")
 
                         # Check for insecure PAM modules (e.g., pam_unix.so without shadow, pam_permit.so)
-                        file_content = self.executor.run_command(f"cat {pam_file}").get("stdout", "")
+                        file_content = self.executor.run_command(f"cat {pam_file}", shell=True).get("stdout", "")
                         if "pam_unix.so" in file_content and "shadow" not in file_content:
                             self.exploitable_findings.append({
                                 "type": "Insecure pam_unix.so Configuration",

@@ -22,7 +22,7 @@ class RootScripts(LinuxModule):
         cmd = "find /etc /usr/local /opt -type f \\( -name '*.sh' -o -name '*.py' \\)"
         cmd += " -perm -o+w -user root 2>/dev/null | head -30"
         
-        result = self.executor.run_command(cmd)
+        result = self.executor.run_command(cmd, shell=True)
         
         if result.get('stdout'):
             self.results['scripts'] = [s.strip() for s in result['stdout'].split('\n') if s.strip()]

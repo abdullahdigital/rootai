@@ -56,7 +56,7 @@ class BackupTools(LinuxModule):
                             if self.executor.is_file(item):
                                 for keyword in self.backup_tool_keywords:
                                     grep_command = f"grep -i -E '{keyword}|password|key|credential' {item} 2>/dev/null"
-                                    grep_output = self.executor.run_command(grep_command)
+                                    grep_output = self.executor.run_command(grep_command, shell=True)
                                     if grep_output.get("stdout"):
                                         self.exploitable_findings.append({
                                             "type": "Sensitive Information in Backup Configuration",

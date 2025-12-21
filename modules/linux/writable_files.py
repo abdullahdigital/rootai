@@ -86,7 +86,7 @@ class WritableFiles(LinuxModule):
             if os.path.exists(path):
                 # Check if writable by others
                 cmd = f"test -w {path} && echo 'writable' || echo 'not-writable'"
-                result = self.executor.run_command(cmd)
+                result = self.executor.run_command(cmd, shell=True)
                 
                 if result.get('stdout') and 'writable' in result['stdout']:
                     severity = 'critical' if path in self.critical_files else 'high'

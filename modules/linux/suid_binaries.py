@@ -60,7 +60,7 @@ class SUIDBinaries(LinuxModule):
         else:
             cmd = "find / -type f -perm -4000 2>/dev/null | head -100"
         
-        result = self.executor.run_command(cmd)
+        result = self.executor.run_command(cmd, shell=True)
         
         if not result.get('success'):
             self.logger.warning("[SUID] Failed to enumerate SUID binaries")

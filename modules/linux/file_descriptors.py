@@ -42,7 +42,7 @@ class FileDescriptors(LinuxModule):
 
             try:
                 # Use lsof to find open files for each process
-                lsof_output = self.executor.run_command(f"lsof -p {pid}")
+                lsof_output = self.executor.run_command(f"lsof -p {pid}", shell=True)
                 if lsof_output['returncode'] == 0:
                     for lsof_line in lsof_output['stdout'].strip().split('\n'):
                         for s_file in sensitive_files:

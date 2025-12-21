@@ -58,7 +58,7 @@ class PathHijack(LinuxModule):
     
     def _check_sudo_commands(self) -> None:
         """Check sudo privileges for relative path commands"""
-        result = self.executor.run_command("sudo -l 2>/dev/null")
+        result = self.executor.run_command("sudo -l 2>/dev/null", shell=True)
         if result.get('stdout'):
             output = result['stdout']
             # Look for commands without absolute paths

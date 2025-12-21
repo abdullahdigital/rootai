@@ -44,7 +44,7 @@ class TTYPTY(LinuxModule):
         dev_tty_path = "/dev/tty"
         if self.validator.validate_path(dev_tty_path):
             permissions_command = f"stat -c '%a' {dev_tty_path}"
-            permissions_output = self.executor.run_command(permissions_command)
+            permissions_output = self.executor.run_command(permissions_command, shell=True)
             if permissions_output.get("stdout"):
                 mode = permissions_output["stdout"].strip()
                 # Typically, /dev/tty should be 0666. World-writable is insecure.

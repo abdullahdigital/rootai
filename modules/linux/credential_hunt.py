@@ -82,7 +82,7 @@ class CredentialHunt(Module):  # FIXED: Inherit from Module
         try:
             # Read first 100 lines of file safely
             cmd = f"head -100 {shlex.quote(file_path)} 2>/dev/null"
-            result = self.executor.run_command(cmd)
+            result = self.executor.run_command(cmd, shell=True)
             
             if not result.get('stdout'):
                 return False
