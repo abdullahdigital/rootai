@@ -23,8 +23,8 @@ class FileDescriptors(LinuxModule):
         # Find all processes
         try:
             output = self.executor.run_command("ps -eo pid,cmd")
-            if output.returncode != 0:
-                self.logger.error(f"Failed to list processes: {output.stderr}")
+            if output['returncode'] != 0:
+                self.logger.error(f"Failed to list processes: {output['stderr']}")
                 return False
             processes = output.stdout.strip().split('\n')[1:] # Skip header
         except Exception as e:
@@ -43,8 +43,8 @@ class FileDescriptors(LinuxModule):
             try:
                 # Use lsof to find open files for each process
                 lsof_output = self.executor.run_command(f"lsof -p {pid}")
-                if lsof_output.returncode == 0:
-                    for lsof_line in lsof_output.stdout.strip().split('\n'):
+                if lsof_output['returncode'] == 0:
+                    for lsof_line in lsof_output['stdout'].strip().split('\n'):
                         for s_file in sensitive_files:
                             if s_file in lsof_line:
                                 self.exploitable_findings.append({

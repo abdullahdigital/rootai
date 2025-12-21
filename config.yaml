@@ -1,38 +1,38 @@
 safe_mode: true
-verbosity: DEBUG #we can change to a less verbose level like INFO , WARNING , ERROR , or CRITICAL
+verbosity: ERROR #we can change to a less verbose level like DEBUG, INFO , WARNING , ERROR , or CRITICAL
 enabled_modules:
   - suid_binaries
   - writable_files
   - root_scripts
   - sudo_misconfig
   - path_hijack
-  - credential_hunt
-  - ssh_keys
-  - sensitive_files
-  - suid_shell_wrappers
-  - kernel_exploits
-  - capabilities
-  - nfs_misconfig
-  - setcap_binaries
-  - cron_jobs
-  - insecure_services
-  - docker_socket
-  - container_runtime
-  - cve_checker
-  - ld_preload
-  - tty_pty
-  - device_nodes
-  - race_conditions
-  - format_string
-  - file_descriptors
-  - memory_corruption
-  - package_managers
-  - suid_editors
-  - gtfo_bins
-  - pam_modules
-  - backup_tools
-  - user_namespaces
-  - sudoedit
-  - filesystem_acls
-  - api_keys
-  - weak_credentials
+  # - credential_hunt
+  # - ssh_keys
+  # - sensitive_files
+  # - suid_shell_wrappers
+  # - kernel_exploits
+  # - capabilities
+  # - nfs_misconfig
+  # - setcap_binaries
+  # - cron_jobs
+  # - insecure_services
+  # - docker_socket
+  # - container_runtime
+  # - cve_checker
+  # - ld_preload
+  # - tty_pty
+  # - device_nodes
+  # - race_conditions
+  # - format_string
+  # - file_descriptors
+  # - memory_corruption
+  # - package_managers
+  # - suid_editors
+  # - gtfo_bins
+  # - pam_modules
+  # - backup_tools
+  # - user_namespaces
+  # - sudoedit
+  # - filesystem_acls
+  # - api_keys
+  # - weak_credentials
